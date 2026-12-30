@@ -22,7 +22,8 @@ class HuntAlertDispatcher(
                     payload = payload,
                     mode = AlertDisplayMode.SIDE_FLOATING,
                     floatingSide = settings.floatingSide,
-                    autoDismissSec = settings.overlayAutoDismissSec
+                    autoDismissSec = settings.overlayAutoDismissSec,
+                    themeStyle = settings.themeStyle
                 )
                 if (!shown) {
                     notificationHelper.showInteractiveHuntNotification(
@@ -37,7 +38,8 @@ class HuntAlertDispatcher(
                     payload = payload,
                     mode = AlertDisplayMode.CENTER_POPUP,
                     floatingSide = settings.floatingSide,
-                    autoDismissSec = 0
+                    autoDismissSec = 0,
+                    themeStyle = settings.themeStyle
                 )
                 if (!shown) {
                     notificationHelper.showInteractiveHuntNotification(
@@ -56,7 +58,8 @@ class HuntAlertDispatcher(
                     payload = payload,
                     mode = AlertDisplayMode.SIDE_FLOATING,
                     floatingSide = settings.floatingSide,
-                    autoDismissSec = settings.overlayAutoDismissSec
+                    autoDismissSec = settings.overlayAutoDismissSec,
+                    themeStyle = settings.themeStyle
                 )
             }
         }

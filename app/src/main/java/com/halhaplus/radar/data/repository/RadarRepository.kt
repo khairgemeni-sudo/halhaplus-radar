@@ -97,5 +97,8 @@ class RadarRepository(
     suspend fun setAlertSoundAndVibrate(enabled: Boolean) =
         preferences.setAlertSoundAndVibrate(enabled)
 
+    suspend fun setThemeStyle(style: com.halhaplus.radar.ui.theme.AppThemeStyle) =
+        preferences.setThemeStyle(style)
+
     suspend fun incrementScannedToday() = preferences.incrementScannedToday()
 }

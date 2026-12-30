@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.halhaplus.radar.ui.theme.AppThemeStyle
 import com.halhaplus.radar.util.TimeUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -71,7 +72,8 @@ data class RadarSettings(
     val floatingSide: FloatingSide = FloatingSide.RIGHT,
     val overlayAutoDismissSec: Int = 15,
     val showAlertOnAllHunts: Boolean = true,
-    val alertSoundAndVibrate: Boolean = true
+    val alertSoundAndVibrate: Boolean = true,
+    val themeStyle: AppThemeStyle = AppThemeStyle.GOLD_NEON
 )
 
 class RadarPreferences(context: Context) {
@@ -92,6 +94,7 @@ class RadarPreferences(context: Context) {
         val OVERLAY_AUTO_DISMISS_SEC = intPreferencesKey("overlay_auto_dismiss_sec")
         val SHOW_ALERT_ON_ALL_HUNTS = booleanPreferencesKey("show_alert_on_all_hunts")
         val ALERT_SOUND_VIBRATE = booleanPreferencesKey("alert_sound_vibrate")
+        val THEME_STYLE = stringPreferencesKey("theme_style")
     }
 
     val settingsFlow: Flow<RadarSettings> = dataStore.data.map { prefs ->
@@ -117,7 +120,8 @@ class RadarPreferences(context: Context) {
             floatingSide = FloatingSide.fromKey(prefs[Keys.FLOATING_SIDE]),
             overlayAutoDismissSec = (prefs[Keys.OVERLAY_AUTO_DISMISS_SEC] ?: 15).coerceIn(0, 120),
             showAlertOnAllHunts = prefs[Keys.SHOW_ALERT_ON_ALL_HUNTS] ?: true,
-            alertSoundAndVibrate = prefs[Keys.ALERT_SOUND_VIBRATE] ?: true
+            alertSoundAndVibrate = prefs[Keys.ALERT_SOUND_VIBRATE] ?: true,
+            themeStyle = AppThemeStyle.fromKey(prefs[Keys.THEME_STYLE])
         )
     }
 
@@ -166,6 +170,10 @@ class RadarPreferences(context: Context) {
 
     suspend fun setAlertSoundAndVibrate(enabled: Boolean) {
         dataStore.edit { it[Keys.ALERT_SOUND_VIBRATE] = enabled }
+    }
+
+    suspend fun setThemeStyle(style: AppThemeStyle) {
+        dataStore.edit { it[Keys.THEME_STYLE] = style.key }
     }
 
     suspend fun incrementScannedToday() {

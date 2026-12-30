@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -63,15 +64,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.halhaplus.radar.engine.HuntActionExecutor
 import com.halhaplus.radar.ui.components.HuntLogCard
-import com.halhaplus.radar.ui.theme.RadarBackground
-import com.halhaplus.radar.ui.theme.RadarOutline
-import com.halhaplus.radar.ui.theme.RadarPrimary
-import com.halhaplus.radar.ui.theme.RadarSecondary
-import com.halhaplus.radar.ui.theme.RadarSurface
-import com.halhaplus.radar.ui.theme.RadarSurfaceVariant
-import com.halhaplus.radar.ui.theme.RadarTextSecondary
-import com.halhaplus.radar.ui.theme.StatusError
-import com.halhaplus.radar.ui.theme.StatusWarning
+import com.halhaplus.radar.ui.theme.LocalRadarColors
 import com.halhaplus.radar.ui.viewmodel.DashboardViewModel
 import com.halhaplus.radar.util.PermissionUtils
 
@@ -81,6 +74,7 @@ fun DashboardScreen(
     actionExecutor: HuntActionExecutor,
     modifier: Modifier = Modifier
 ) {
+    val colors = LocalRadarColors.current
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -96,31 +90,14 @@ fun DashboardScreen(
     }
 
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(RadarBackground),
-        contentPadding = PaddingValues(16.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Column {
-                Text(
-                    text = "رادار حلها بلس",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "نمط التنبيه الحالي: ${uiState.alertDisplayMode.label}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = RadarPrimary
-                )
-            }
-        }
-
-        item {
             RadarToggleCard(
                 isActive = uiState.isRadarEnabled,
+                alertModeLabel = uiState.alertDisplayMode.label,
                 onToggle = {
                     if (!uiState.isRadarEnabled && !uiState.permissions.hasNotificationListener) {
                         Toast.makeText(
@@ -190,7 +167,7 @@ fun DashboardScreen(
             Text(
                 text = "إحصائيات اليوم",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
+                color = colors.textPrimary
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(
@@ -200,19 +177,19 @@ fun DashboardScreen(
                 StatCompactCard(
                     title = "الرسائل المفحوصة",
                     value = uiState.scannedToday.toString(),
-                    accentColor = RadarSecondary,
+                    accentColor = colors.accent,
                     modifier = Modifier.weight(1f)
                 )
                 StatCompactCard(
                     title = "الصيدات",
                     value = uiState.huntedToday.toString(),
-                    accentColor = StatusWarning,
+                    accentColor = colors.warning,
                     modifier = Modifier.weight(1f)
                 )
                 StatCompactCard(
                     title = "الردود المرسلة",
                     value = uiState.repliedToday.toString(),
-                    accentColor = RadarPrimary,
+                    accentColor = colors.success,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -222,7 +199,7 @@ fun DashboardScreen(
             Text(
                 text = "أحدث الصيدات",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
+                color = colors.textPrimary
             )
         }
 
@@ -230,9 +207,9 @@ fun DashboardScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = RadarSurface),
-                    border = BorderStroke(1.dp, RadarOutline)
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = colors.surface),
+                    border = BorderStroke(1.dp, colors.surfaceBorder)
                 ) {
                     Column(
                         modifier = Modifier
@@ -243,20 +220,20 @@ fun DashboardScreen(
                         Icon(
                             imageVector = Icons.Rounded.Radar,
                             contentDescription = null,
-                            tint = RadarTextSecondary,
+                            tint = colors.accent,
                             modifier = Modifier.size(36.dp)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "لا توجد صيدات مسجلة حتى الآن",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = colors.textPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "أضف قواعد كلمات مفتاحية وفعّل الرادار لبدء الرصد الفوري.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = RadarTextSecondary,
+                            color = colors.textSecondary,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -282,12 +259,14 @@ fun DashboardScreen(
 @Composable
 private fun RadarToggleCard(
     isActive: Boolean,
+    alertModeLabel: String,
     onToggle: () -> Unit
 ) {
+    val colors = LocalRadarColors.current
     val infiniteTransition = rememberInfiniteTransition(label = "radarPulse")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 0.92f,
-        targetValue = 1.22f,
+        targetValue = 1.24f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1000),
             repeatMode = RepeatMode.Reverse
@@ -295,71 +274,72 @@ private fun RadarToggleCard(
         label = "pulseScale"
     )
 
-    val accentColor = if (isActive) RadarPrimary else StatusError
+    val statusAccent = if (isActive) colors.accent else colors.danger
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = RadarSurface),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
         border = BorderStroke(
-            width = 1.5.dp,
-            color = if (isActive) RadarPrimary.copy(alpha = 0.55f) else RadarOutline
+            width = 1.2.dp,
+            color = if (isActive) colors.accent.copy(alpha = 0.55f) else colors.surfaceBorder
         )
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier.size(48.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isActive) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .scale(pulseScale)
-                                    .clip(CircleShape)
-                                    .background(RadarPrimary.copy(alpha = 0.22f))
-                            )
-                        }
+                Box(
+                    modifier = Modifier.size(54.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isActive) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(48.dp)
+                                .scale(pulseScale)
                                 .clip(CircleShape)
-                                .background(accentColor.copy(alpha = 0.18f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Radar,
-                                contentDescription = null,
-                                tint = accentColor,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column {
-                        Text(
-                            text = if (isActive) "الرادار نشط الآن" else "الرادار متوقف",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (isActive) {
-                                "يراقب واتساب وتليجرام في الخلفية"
-                            } else {
-                                "اضغط لتشغيل الرصد والرد التلقائي"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = RadarTextSecondary
+                                .background(colors.accent.copy(alpha = 0.22f))
                         )
                     }
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isActive) {
+                                    Brush.linearGradient(listOf(colors.accent, colors.accent2))
+                                } else {
+                                    Brush.linearGradient(
+                                        listOf(colors.dangerSoft, colors.dangerSoft)
+                                    )
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Radar,
+                            contentDescription = null,
+                            tint = if (isActive) colors.accentContrast else statusAccent,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isActive) "الرادار نشط الآن" else "الرادار متوقف",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = "نمط التنبيه: $alertModeLabel",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.accent
+                    )
                 }
             }
 
@@ -370,10 +350,10 @@ private fun RadarToggleCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isActive) StatusError else RadarPrimary,
-                    contentColor = if (isActive) Color.White else Color(0xFF04261B)
+                    containerColor = if (isActive) colors.danger else colors.accent,
+                    contentColor = if (isActive) Color.White else colors.accentContrast
                 )
             ) {
                 Icon(
@@ -400,11 +380,12 @@ private fun PermissionWarningCard(
     actionLabel: String,
     onAction: () -> Unit
 ) {
+    val colors = LocalRadarColors.current
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = StatusWarning.copy(alpha = 0.10f)),
-        border = BorderStroke(1.dp, StatusWarning.copy(alpha = 0.45f))
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.warningSoft),
+        border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.48f))
     ) {
         Row(
             modifier = Modifier
@@ -413,7 +394,7 @@ private fun PermissionWarningCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                color = StatusWarning.copy(alpha = 0.18f),
+                color = colors.warning.copy(alpha = 0.18f),
                 shape = CircleShape,
                 modifier = Modifier.size(40.dp)
             ) {
@@ -421,7 +402,7 @@ private fun PermissionWarningCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = StatusWarning,
+                        tint = colors.warning,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -433,24 +414,24 @@ private fun PermissionWarningCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = colors.textPrimary
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = RadarTextSecondary
+                    color = colors.textSecondary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onAction,
-                    border = BorderStroke(1.dp, StatusWarning),
+                    border = BorderStroke(1.dp, colors.warning),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = actionLabel,
-                        color = StatusWarning,
+                        color = colors.warning,
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -466,16 +447,17 @@ private fun StatCompactCard(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val colors = LocalRadarColors.current
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RadarSurface),
-        border = BorderStroke(1.dp, RadarOutline)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.surfaceBorder)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 14.dp, horizontal = 10.dp),
+                .padding(vertical = 14.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -486,14 +468,14 @@ private fun StatCompactCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Surface(
-                color = RadarSurfaceVariant,
+                color = colors.surfaceElevated,
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
                     text = title,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     style = MaterialTheme.typography.labelSmall,
-                    color = RadarTextSecondary,
+                    color = colors.textSecondary,
                     textAlign = TextAlign.Center,
                     maxLines = 1
                 )

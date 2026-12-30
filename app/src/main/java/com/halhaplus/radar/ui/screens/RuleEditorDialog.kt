@@ -36,13 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.halhaplus.radar.data.local.entity.RuleEntity
-import com.halhaplus.radar.ui.theme.RadarOnPrimary
-import com.halhaplus.radar.ui.theme.RadarOutline
-import com.halhaplus.radar.ui.theme.RadarPrimary
-import com.halhaplus.radar.ui.theme.RadarSurface
-import com.halhaplus.radar.ui.theme.RadarSurfaceVariant
-import com.halhaplus.radar.ui.theme.RadarTextSecondary
-import com.halhaplus.radar.ui.theme.StatusError
+import com.halhaplus.radar.ui.theme.LocalRadarColors
 
 @Composable
 fun RuleEditorDialog(
@@ -50,6 +44,7 @@ fun RuleEditorDialog(
     onDismiss: () -> Unit,
     onSave: (RuleEntity) -> Unit
 ) {
+    val colors = LocalRadarColors.current
     var name by remember { mutableStateOf(initialRule?.name ?: "") }
     var targetWhatsApp by remember { mutableStateOf(initialRule?.targetWhatsApp ?: true) }
     var targetTelegram by remember { mutableStateOf(initialRule?.targetTelegram ?: true) }
@@ -66,11 +61,13 @@ fun RuleEditorDialog(
     var validationError by remember { mutableStateOf<String?>(null) }
 
     val textFieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = RadarPrimary,
-        unfocusedBorderColor = RadarOutline,
-        focusedLabelColor = RadarPrimary,
-        unfocusedLabelColor = RadarTextSecondary,
-        cursorColor = RadarPrimary
+        focusedBorderColor = colors.accent,
+        unfocusedBorderColor = colors.surfaceBorder,
+        focusedLabelColor = colors.accent,
+        unfocusedLabelColor = colors.textSecondary,
+        focusedTextColor = colors.textPrimary,
+        unfocusedTextColor = colors.textPrimary,
+        cursorColor = colors.accent
     )
 
     Dialog(
@@ -81,9 +78,9 @@ fun RuleEditorDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = RadarSurface,
-            border = BorderStroke(1.dp, RadarOutline)
+            shape = RoundedCornerShape(22.dp),
+            color = colors.surfaceSolid,
+            border = BorderStroke(1.dp, colors.surfaceBorder)
         ) {
             Column(
                 modifier = Modifier
@@ -93,7 +90,7 @@ fun RuleEditorDialog(
                 Text(
                     text = if (initialRule == null) "إضافة قاعدة جديدة" else "تعديل القاعدة",
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = colors.textPrimary
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -120,7 +117,7 @@ fun RuleEditorDialog(
                     Text(
                         text = "التطبيقات المستهدفة",
                         style = MaterialTheme.typography.labelLarge,
-                        color = RadarTextSecondary
+                        color = colors.textSecondary
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -130,17 +127,23 @@ fun RuleEditorDialog(
                             Checkbox(
                                 checked = targetWhatsApp,
                                 onCheckedChange = { targetWhatsApp = it },
-                                colors = CheckboxDefaults.colors(checkedColor = RadarPrimary)
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = colors.accent,
+                                    checkmarkColor = colors.accentContrast
+                                )
                             )
-                            Text("واتساب", style = MaterialTheme.typography.bodyMedium)
+                            Text("واتساب", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
                                 checked = targetTelegram,
                                 onCheckedChange = { targetTelegram = it },
-                                colors = CheckboxDefaults.colors(checkedColor = RadarPrimary)
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = colors.accent,
+                                    checkmarkColor = colors.accentContrast
+                                )
                             )
-                            Text("تليجرام", style = MaterialTheme.typography.bodyMedium)
+                            Text("تليجرام", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                         }
                     }
 
@@ -199,21 +202,22 @@ fun RuleEditorDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "تفعيل الرد التلقائي لهذه القاعدة",
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary
                             )
                             Text(
                                 text = "عند الإيقاف، سيتم إرسال تنبيه محلي فقط دون رد.",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = RadarTextSecondary
+                                color = colors.textSecondary
                             )
                         }
                         Switch(
                             checked = isAutoReplyEnabled,
                             onCheckedChange = { isAutoReplyEnabled = it },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = RadarOnPrimary,
-                                checkedTrackColor = RadarPrimary,
-                                uncheckedTrackColor = RadarSurfaceVariant
+                                checkedThumbColor = colors.accentContrast,
+                                checkedTrackColor = colors.accent,
+                                uncheckedTrackColor = colors.surfaceElevated
                             )
                         )
                     }
@@ -236,22 +240,22 @@ fun RuleEditorDialog(
                             Text(
                                 text = "إدراج متغير:",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = RadarTextSecondary
+                                color = colors.textSecondary
                             )
                             AssistChip(
                                 onClick = { replyTemplate = "$replyTemplate {الاسم}".trim() },
                                 label = { Text("{الاسم}") },
                                 colors = AssistChipDefaults.assistChipColors(
-                                    labelColor = RadarPrimary,
-                                    containerColor = RadarSurfaceVariant
+                                    labelColor = colors.accent,
+                                    containerColor = colors.accentSoft
                                 )
                             )
                             AssistChip(
                                 onClick = { replyTemplate = "$replyTemplate {المجموعة}".trim() },
                                 label = { Text("{المجموعة}") },
                                 colors = AssistChipDefaults.assistChipColors(
-                                    labelColor = RadarPrimary,
-                                    containerColor = RadarSurfaceVariant
+                                    labelColor = colors.accent,
+                                    containerColor = colors.accentSoft
                                 )
                             )
                         }
@@ -261,7 +265,7 @@ fun RuleEditorDialog(
                         Text(
                             text = errorMsg,
                             style = MaterialTheme.typography.labelMedium,
-                            color = StatusError
+                            color = colors.danger
                         )
                     }
                 }
@@ -274,7 +278,7 @@ fun RuleEditorDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("إلغاء", color = RadarTextSecondary)
+                        Text("إلغاء", color = colors.textSecondary)
                     }
                     Button(
                         onClick = {
@@ -311,10 +315,10 @@ fun RuleEditorDialog(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = RadarPrimary,
-                            contentColor = RadarOnPrimary
+                            containerColor = colors.accent,
+                            contentColor = colors.accentContrast
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Text("حفظ القاعدة")
                     }

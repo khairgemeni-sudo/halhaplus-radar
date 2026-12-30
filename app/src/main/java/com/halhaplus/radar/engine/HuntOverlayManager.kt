@@ -17,10 +17,14 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import com.halhaplus.radar.data.local.entity.HuntStatus
 import com.halhaplus.radar.data.preferences.AlertDisplayMode
 import com.halhaplus.radar.data.preferences.FloatingSide
 import com.halhaplus.radar.data.repository.RadarRepository
+import com.halhaplus.radar.ui.theme.AppThemeStyle
+import com.halhaplus.radar.ui.theme.RadarThemePalette
+import com.halhaplus.radar.ui.theme.paletteFor
 import com.halhaplus.radar.util.PermissionUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,17 +47,20 @@ class HuntOverlayManager(
         payload: HuntAlertPayload,
         mode: AlertDisplayMode,
         floatingSide: FloatingSide,
-        autoDismissSec: Int
+        autoDismissSec: Int,
+        themeStyle: AppThemeStyle = AppThemeStyle.GOLD_NEON
     ): Boolean {
         if (!PermissionUtils.canDrawOverlays(context)) {
             return false
         }
 
+        val palette = paletteFor(themeStyle)
+
         mainHandler.post {
             dismissCurrentOverlayInternal()
             val view = when (mode) {
-                AlertDisplayMode.CENTER_POPUP -> buildCenterPopupView(payload)
-                else -> buildSideFloatingView(payload, floatingSide)
+                AlertDisplayMode.CENTER_POPUP -> buildCenterPopupView(payload, palette)
+                else -> buildSideFloatingView(payload, floatingSide, palette)
             }
             val layoutParams = when (mode) {
                 AlertDisplayMode.CENTER_POPUP -> createCenterLayoutParams()
@@ -147,10 +154,20 @@ class HuntOverlayManager(
 
     private fun buildSideFloatingView(
         payload: HuntAlertPayload,
-        side: FloatingSide
+        side: FloatingSide,
+        palette: RadarThemePalette
     ): View {
         val isWhatsApp = TargetPackages.isWhatsApp(payload.appPackage)
         val appAccent = if (isWhatsApp) Color.parseColor("#25D366") else Color.parseColor("#229ED9")
+        val cardBg = palette.surfaceSolid.toArgb()
+        val accent = palette.accent.toArgb()
+        val accentContrast = palette.accentContrast.toArgb()
+        val accentSoft = palette.accentSoft.toArgb()
+        val textPrimary = palette.textPrimary.toArgb()
+        val textSecondary = palette.textSecondary.toArgb()
+        val inputBg = palette.inputBg.toArgb()
+        val borderColor = palette.surfaceBorder.toArgb()
+        val elevated = palette.surfaceElevated.toArgb()
 
         val root = FrameLayout(context).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -164,104 +181,93 @@ class HuntOverlayManager(
 
             val radii = if (side == FloatingSide.RIGHT) {
                 floatArrayOf(
-                    dp(20).toFloat(), dp(20).toFloat(),
+                    dp(22).toFloat(), dp(22).toFloat(),
                     0f, 0f,
                     0f, 0f,
-                    dp(20).toFloat(), dp(20).toFloat()
+                    dp(22).toFloat(), dp(22).toFloat()
                 )
             } else {
                 floatArrayOf(
                     0f, 0f,
-                    dp(20).toFloat(), dp(20).toFloat(),
-                    dp(20).toFloat(), dp(20).toFloat(),
+                    dp(22).toFloat(), dp(22).toFloat(),
+                    dp(22).toFloat(), dp(22).toFloat(),
                     0f, 0f
                 )
             }
 
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#F5181B22"))
+                setColor(cardBg)
                 cornerRadii = radii
-                setStroke(dp(2), appAccent)
+                setStroke(dp(2), accent)
             }
         }
 
-        // Top row: App badge + keyword + Close
         val headerRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
-        headerRow.addView(
-            createBadge(TargetPackages.displayName(payload.appPackage), appAccent, Color.WHITE)
-        )
+        headerRow.addView(createBadge(TargetPackages.displayName(payload.appPackage), appAccent, Color.WHITE))
         headerRow.addView(spacerHorizontal(6))
-        headerRow.addView(
-            createBadge("# ${payload.matchedKeyword}", Color.parseColor("#2610B981"), Color.parseColor("#10B981"))
-        )
-        headerRow.addView(
-            View(context).apply {
-                layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-            }
-        )
-        headerRow.addView(
-            createCloseButton { dismissCurrentOverlayInternal() }
-        )
+        headerRow.addView(createBadge("# ${payload.matchedKeyword}", accentSoft, accent))
+        headerRow.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        headerRow.addView(createCloseButton(elevated, textSecondary) { dismissCurrentOverlayInternal() })
         card.addView(headerRow)
         card.addView(spacerVertical(8))
 
-        // Sender & group
-        val senderView = TextView(context).apply {
-            text = payload.senderName.ifBlank { payload.groupName.ifBlank { "مرسل غير معروف" } }
-            setTextColor(Color.parseColor("#F9FAFB"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            typeface = Typeface.DEFAULT_BOLD
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        card.addView(senderView)
-
-        if (payload.isGroupChat) {
-            val groupView = TextView(context).apply {
-                text = "في مجموعة: ${payload.groupName}"
-                setTextColor(Color.parseColor("#9CA3AF"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        card.addView(
+            TextView(context).apply {
+                text = payload.senderName.ifBlank { payload.groupName.ifBlank { "مرسل غير معروف" } }
+                setTextColor(textPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                typeface = Typeface.DEFAULT_BOLD
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }
-            card.addView(groupView)
+        )
+
+        if (payload.isGroupChat) {
+            card.addView(
+                TextView(context).apply {
+                    text = "في مجموعة: ${payload.groupName}"
+                    setTextColor(textSecondary)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
+            )
         }
 
         card.addView(spacerVertical(6))
 
-        // Message body
-        val messageView = TextView(context).apply {
-            text = payload.messageText
-            setTextColor(Color.parseColor("#E5E7EB"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-            maxLines = 4
-            ellipsize = TextUtils.TruncateAt.END
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = roundedDrawable(Color.parseColor("#0F1115"), dp(10), Color.parseColor("#2D3342"))
-        }
-        card.addView(messageView)
+        card.addView(
+            TextView(context).apply {
+                text = payload.messageText
+                setTextColor(textPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                maxLines = 4
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                background = roundedDrawable(inputBg, dp(12), borderColor)
+            }
+        )
 
-        // Expandable quick reply container
         val replyContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
-        val replyInput = createReplyEditText(payload.suggestedReply)
+        val replyInput = createReplyEditText(payload.suggestedReply, inputBg, borderColor, textPrimary, textSecondary)
         replyContainer.addView(spacerVertical(8))
         replyContainer.addView(replyInput)
         replyContainer.addView(spacerVertical(6))
         replyContainer.addView(
             createActionButton(
                 label = "إرسال الرد الآن",
-                bgColor = Color.parseColor("#10B981"),
-                textColor = Color.parseColor("#04261B"),
+                bgColor = accent,
+                textColor = accentContrast,
                 fullWidth = true
             ) {
                 val text = replyInput.text?.toString()?.trim().orEmpty()
@@ -269,10 +275,8 @@ class HuntOverlayManager(
             }
         )
         card.addView(replyContainer)
-
         card.addView(spacerVertical(10))
 
-        // Action buttons row
         val actionsRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -281,7 +285,7 @@ class HuntOverlayManager(
         actionsRow.addView(
             createActionButton(
                 label = "فتح الرسالة",
-                bgColor = Color.parseColor("#3B82F6"),
+                bgColor = palette.accent2.toArgb(),
                 textColor = Color.WHITE,
                 weight = 1f
             ) {
@@ -297,8 +301,8 @@ class HuntOverlayManager(
         actionsRow.addView(
             createActionButton(
                 label = "رد سريع",
-                bgColor = Color.parseColor("#10B981"),
-                textColor = Color.parseColor("#04261B"),
+                bgColor = accent,
+                textColor = accentContrast,
                 weight = 1f
             ) {
                 cancelAutoDismiss()
@@ -321,9 +325,9 @@ class HuntOverlayManager(
         actionsRow.addView(
             createActionButton(
                 label = "خاص",
-                bgColor = Color.parseColor("#212631"),
-                textColor = Color.parseColor("#F3F4F6"),
-                borderColor = Color.parseColor("#374151"),
+                bgColor = elevated,
+                textColor = textPrimary,
+                borderColor = borderColor,
                 weight = 0.8f
             ) {
                 dismissCurrentOverlayInternal()
@@ -340,9 +344,22 @@ class HuntOverlayManager(
         return root
     }
 
-    private fun buildCenterPopupView(payload: HuntAlertPayload): View {
+    private fun buildCenterPopupView(
+        payload: HuntAlertPayload,
+        palette: RadarThemePalette
+    ): View {
         val isWhatsApp = TargetPackages.isWhatsApp(payload.appPackage)
         val appAccent = if (isWhatsApp) Color.parseColor("#25D366") else Color.parseColor("#229ED9")
+        val cardBg = palette.surfaceSolid.toArgb()
+        val accent = palette.accent.toArgb()
+        val accent2 = palette.accent2.toArgb()
+        val accentContrast = palette.accentContrast.toArgb()
+        val accentSoft = palette.accentSoft.toArgb()
+        val textPrimary = palette.textPrimary.toArgb()
+        val textSecondary = palette.textSecondary.toArgb()
+        val inputBg = palette.inputBg.toArgb()
+        val borderColor = palette.surfaceBorder.toArgb()
+        val elevated = palette.surfaceElevated.toArgb()
 
         val backdrop = FrameLayout(context).apply {
             setBackgroundColor(Color.parseColor("#A6000000"))
@@ -357,9 +374,9 @@ class HuntOverlayManager(
             setPadding(dp(18), dp(16), dp(18), dp(16))
             elevation = dp(16).toFloat()
             background = roundedDrawable(
-                fillColor = Color.parseColor("#181B22"),
-                radiusPx = dp(22),
-                strokeColor = Color.parseColor("#10B981"),
+                fillColor = cardBg,
+                radiusPx = dp(24),
+                strokeColor = accent,
                 strokeWidthPx = dp(2)
             )
             setOnClickListener { /* Consume clicks inside modal */ }
@@ -371,31 +388,23 @@ class HuntOverlayManager(
             Gravity.CENTER
         )
 
-        // Header
         val headerRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        headerRow.addView(
-            createBadge(TargetPackages.displayName(payload.appPackage), appAccent, Color.WHITE)
-        )
+        headerRow.addView(createBadge(TargetPackages.displayName(payload.appPackage), appAccent, Color.WHITE))
         headerRow.addView(spacerHorizontal(8))
-        headerRow.addView(
-            createBadge("صيدة: ${payload.matchedKeyword}", Color.parseColor("#2610B981"), Color.parseColor("#10B981"))
-        )
-        headerRow.addView(
-            View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }
-        )
-        headerRow.addView(createCloseButton { dismissCurrentOverlayInternal() })
+        headerRow.addView(createBadge("صيدة: ${payload.matchedKeyword}", accentSoft, accent))
+        headerRow.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        headerRow.addView(createCloseButton(elevated, textSecondary) { dismissCurrentOverlayInternal() })
         card.addView(headerRow)
         card.addView(spacerVertical(12))
 
-        // Sender & Group details
         card.addView(
             TextView(context).apply {
                 text = payload.senderName.ifBlank { payload.groupName.ifBlank { "مرسل غير معروف" } }
-                setTextColor(Color.WHITE)
+                setTextColor(textPrimary)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
                 typeface = Typeface.DEFAULT_BOLD
             }
@@ -406,7 +415,7 @@ class HuntOverlayManager(
             card.addView(
                 TextView(context).apply {
                     text = "المجموعة: ${payload.groupName}"
-                    setTextColor(Color.parseColor("#93C5FD"))
+                    setTextColor(accent)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 }
             )
@@ -414,19 +423,18 @@ class HuntOverlayManager(
 
         card.addView(spacerVertical(10))
 
-        // Scrollable message box
         val messageScroll = ScrollView(context).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            background = roundedDrawable(Color.parseColor("#0F1115"), dp(14), Color.parseColor("#2D3342"))
+            background = roundedDrawable(inputBg, dp(14), borderColor)
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         messageScroll.addView(
             TextView(context).apply {
                 text = payload.messageText
-                setTextColor(Color.parseColor("#F3F4F6"))
+                setTextColor(textPrimary)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
                 maxLines = 8
             }
@@ -434,17 +442,15 @@ class HuntOverlayManager(
         card.addView(messageScroll)
         card.addView(spacerVertical(12))
 
-        // Quick reply editor
-        val replyInput = createReplyEditText(payload.suggestedReply)
+        val replyInput = createReplyEditText(payload.suggestedReply, inputBg, borderColor, textPrimary, textSecondary)
         card.addView(replyInput)
         card.addView(spacerVertical(10))
 
-        // Primary Send Reply button
         card.addView(
             createActionButton(
                 label = "إرسال رد مباشر",
-                bgColor = Color.parseColor("#10B981"),
-                textColor = Color.parseColor("#04261B"),
+                bgColor = accent,
+                textColor = accentContrast,
                 fullWidth = true
             ) {
                 val replyText = replyInput.text?.toString()?.trim().orEmpty()
@@ -454,7 +460,6 @@ class HuntOverlayManager(
 
         card.addView(spacerVertical(8))
 
-        // Secondary actions: Open directly + Private chat + Copy
         val secondaryRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -463,7 +468,7 @@ class HuntOverlayManager(
         secondaryRow.addView(
             createActionButton(
                 label = if (payload.isGroupChat) "فتح في الجروب" else "فتح الرسالة",
-                bgColor = Color.parseColor("#3B82F6"),
+                bgColor = accent2,
                 textColor = Color.WHITE,
                 weight = 1.15f
             ) {
@@ -479,9 +484,9 @@ class HuntOverlayManager(
         secondaryRow.addView(
             createActionButton(
                 label = "مراسلة خاص",
-                bgColor = Color.parseColor("#1F2937"),
-                textColor = Color.parseColor("#34D399"),
-                borderColor = Color.parseColor("#10B981"),
+                bgColor = elevated,
+                textColor = accent,
+                borderColor = accent,
                 weight = 1f
             ) {
                 dismissCurrentOverlayInternal()
@@ -496,9 +501,9 @@ class HuntOverlayManager(
         secondaryRow.addView(
             createActionButton(
                 label = "نسخ",
-                bgColor = Color.parseColor("#212631"),
-                textColor = Color.parseColor("#D1D5DB"),
-                borderColor = Color.parseColor("#374151"),
+                bgColor = elevated,
+                textColor = textPrimary,
+                borderColor = borderColor,
                 weight = 0.65f
             ) {
                 actionExecutor.copyToClipboard("رسالة الصيدة", payload.messageText)
@@ -534,17 +539,23 @@ class HuntOverlayManager(
         }
     }
 
-    private fun createReplyEditText(prefill: String): EditText {
+    private fun createReplyEditText(
+        prefill: String,
+        inputBg: Int,
+        borderColor: Int,
+        textColor: Int,
+        hintColor: Int
+    ): EditText {
         return EditText(context).apply {
             setText(prefill)
             hint = "اكتب ردك السريع هنا..."
-            setHintTextColor(Color.parseColor("#6B7280"))
-            setTextColor(Color.WHITE)
+            setHintTextColor(hintColor)
+            setTextColor(textColor)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             maxLines = 3
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = roundedDrawable(Color.parseColor("#0F1115"), dp(12), Color.parseColor("#374151"))
+            background = roundedDrawable(inputBg, dp(12), borderColor)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -563,15 +574,15 @@ class HuntOverlayManager(
         }
     }
 
-    private fun createCloseButton(onClick: () -> Unit): TextView {
+    private fun createCloseButton(bgColor: Int, fgColor: Int, onClick: () -> Unit): TextView {
         return TextView(context).apply {
             text = "✕"
-            setTextColor(Color.parseColor("#9CA3AF"))
+            setTextColor(fgColor)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(2), dp(8), dp(2))
-            background = roundedDrawable(Color.parseColor("#212631"), dp(10))
+            background = roundedDrawable(bgColor, dp(10))
             setOnClickListener { onClick() }
         }
     }

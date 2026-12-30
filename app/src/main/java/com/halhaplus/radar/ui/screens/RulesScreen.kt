@@ -1,7 +1,6 @@
 package com.halhaplus.radar.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,15 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.halhaplus.radar.data.local.entity.RuleEntity
 import com.halhaplus.radar.engine.ArabicTextNormalizer
-import com.halhaplus.radar.ui.theme.RadarBackground
-import com.halhaplus.radar.ui.theme.RadarOnPrimary
-import com.halhaplus.radar.ui.theme.RadarOutline
-import com.halhaplus.radar.ui.theme.RadarPrimary
-import com.halhaplus.radar.ui.theme.RadarSecondary
-import com.halhaplus.radar.ui.theme.RadarSurface
-import com.halhaplus.radar.ui.theme.RadarSurfaceVariant
-import com.halhaplus.radar.ui.theme.RadarTextSecondary
-import com.halhaplus.radar.ui.theme.StatusError
+import com.halhaplus.radar.ui.theme.LocalRadarColors
 import com.halhaplus.radar.ui.theme.TelegramBlue
 import com.halhaplus.radar.ui.theme.WhatsAppGreen
 import com.halhaplus.radar.ui.viewmodel.RulesViewModel
@@ -68,31 +59,28 @@ fun RulesScreen(
     viewModel: RulesViewModel,
     modifier: Modifier = Modifier
 ) {
+    val colors = LocalRadarColors.current
     val rules by viewModel.rules.collectAsStateWithLifecycle()
     var editingRule by remember { mutableStateOf<RuleEntity?>(null) }
     var isCreatingNew by remember { mutableStateOf(false) }
     var deletingRule by remember { mutableStateOf<RuleEntity?>(null) }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(RadarBackground)
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Text(
                     text = "قواعد الصيد",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = colors.textPrimary
                 )
                 Text(
                     text = "حدد الكلمات المفتاحية والمجموعات وقوالب الرد التلقائي",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = RadarTextSecondary
+                    color = colors.textSecondary
                 )
             }
 
@@ -101,9 +89,9 @@ fun RulesScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = RadarSurface),
-                    border = BorderStroke(1.dp, RadarOutline)
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = colors.surface),
+                    border = BorderStroke(1.dp, colors.surfaceBorder)
                 ) {
                     Column(
                         modifier = Modifier
@@ -114,20 +102,20 @@ fun RulesScreen(
                         Icon(
                             imageVector = Icons.Rounded.Rule,
                             contentDescription = null,
-                            tint = RadarTextSecondary,
+                            tint = colors.accent,
                             modifier = Modifier.size(40.dp)
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = "لا توجد قواعد مضافة بعد",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = colors.textPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "اضغط على زر (+) لإنشاء أول قاعدة مراقبة.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = RadarTextSecondary,
+                            color = colors.textSecondary,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -157,11 +145,11 @@ fun RulesScreen(
 
         FloatingActionButton(
             onClick = { isCreatingNew = true },
-            containerColor = RadarPrimary,
-            contentColor = RadarOnPrimary,
+            containerColor = colors.accent,
+            contentColor = colors.accentContrast,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(20.dp)
+                .padding(18.dp)
         ) {
             Icon(
                 imageVector = Icons.Rounded.Add,
@@ -188,9 +176,14 @@ fun RulesScreen(
     deletingRule?.let { ruleToDelete ->
         AlertDialog(
             onDismissRequest = { deletingRule = null },
-            containerColor = RadarSurface,
-            title = { Text("حذف القاعدة") },
-            text = { Text("هل تريد حذف القاعدة \"${ruleToDelete.name}\" نهائياً؟") },
+            containerColor = colors.surfaceSolid,
+            title = { Text("حذف القاعدة", color = colors.textPrimary) },
+            text = {
+                Text(
+                    "هل تريد حذف القاعدة \"${ruleToDelete.name}\" نهائياً؟",
+                    color = colors.textSecondary
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -198,12 +191,12 @@ fun RulesScreen(
                         deletingRule = null
                     }
                 ) {
-                    Text("حذف", color = StatusError)
+                    Text("حذف", color = colors.danger)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deletingRule = null }) {
-                    Text("إلغاء", color = RadarTextSecondary)
+                    Text("إلغاء", color = colors.textSecondary)
                 }
             }
         )
@@ -217,16 +210,17 @@ private fun RuleItemCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val colors = LocalRadarColors.current
     val positiveCount = ArabicTextNormalizer.splitTerms(rule.positiveKeywords).size
     val negativeCount = ArabicTextNormalizer.splitTerms(rule.negativeKeywords).size
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RadarSurface),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
         border = BorderStroke(
             1.dp,
-            if (rule.isEnabled) RadarPrimary.copy(alpha = 0.4f) else RadarOutline
+            if (rule.isEnabled) colors.accent.copy(alpha = 0.45f) else colors.surfaceBorder
         )
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -239,7 +233,7 @@ private fun RuleItemCard(
                     Text(
                         text = rule.name,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -247,7 +241,7 @@ private fun RuleItemCard(
                     Text(
                         text = "كلمات مطلوبة: $positiveCount • مستبعدة: $negativeCount",
                         style = MaterialTheme.typography.labelMedium,
-                        color = RadarTextSecondary
+                        color = colors.textSecondary
                     )
                 }
 
@@ -255,9 +249,9 @@ private fun RuleItemCard(
                     checked = rule.isEnabled,
                     onCheckedChange = onToggle,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = RadarOnPrimary,
-                        checkedTrackColor = RadarPrimary,
-                        uncheckedTrackColor = RadarSurfaceVariant
+                        checkedThumbColor = colors.accentContrast,
+                        checkedTrackColor = colors.accent,
+                        uncheckedTrackColor = colors.surfaceElevated
                     )
                 )
             }
@@ -281,7 +275,7 @@ private fun RuleItemCard(
                     }
                     if (rule.isAutoReplyEnabled) {
                         Surface(
-                            color = RadarSecondary.copy(alpha = 0.16f),
+                            color = colors.accentSoft,
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Row(
@@ -291,14 +285,14 @@ private fun RuleItemCard(
                                 Icon(
                                     imageVector = Icons.Rounded.AutoMode,
                                     contentDescription = null,
-                                    tint = RadarSecondary,
+                                    tint = colors.accent,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "رد تلقائي",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = RadarSecondary,
+                                    color = colors.accent,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -311,7 +305,7 @@ private fun RuleItemCard(
                         Icon(
                             imageVector = Icons.Rounded.Edit,
                             contentDescription = "تعديل",
-                            tint = RadarTextSecondary,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -319,7 +313,7 @@ private fun RuleItemCard(
                         Icon(
                             imageVector = Icons.Rounded.Delete,
                             contentDescription = "حذف",
-                            tint = StatusError,
+                            tint = colors.danger,
                             modifier = Modifier.size(19.dp)
                         )
                     }

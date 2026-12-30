@@ -28,21 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.halhaplus.radar.data.local.entity.HuntLogEntity
 import com.halhaplus.radar.data.local.entity.HuntStatus
 import com.halhaplus.radar.engine.TargetPackages
-import com.halhaplus.radar.ui.theme.RadarOutline
-import com.halhaplus.radar.ui.theme.RadarPrimary
-import com.halhaplus.radar.ui.theme.RadarSecondary
-import com.halhaplus.radar.ui.theme.RadarSurface
-import com.halhaplus.radar.ui.theme.RadarSurfaceVariant
-import com.halhaplus.radar.ui.theme.RadarTextSecondary
-import com.halhaplus.radar.ui.theme.StatusError
-import com.halhaplus.radar.ui.theme.StatusWarning
+import com.halhaplus.radar.ui.theme.LocalRadarColors
 import com.halhaplus.radar.ui.theme.TelegramBlue
 import com.halhaplus.radar.ui.theme.WhatsAppGreen
 import com.halhaplus.radar.util.TimeUtils
@@ -54,24 +46,25 @@ fun HuntLogCard(
     onOpenDirect: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val colors = LocalRadarColors.current
     val isWhatsApp = TargetPackages.isWhatsApp(log.appPackage)
     val appBadgeColor = if (isWhatsApp) WhatsAppGreen else TelegramBlue
     val appBadgeText = TargetPackages.displayName(log.appPackage)
 
     val (statusLabel, statusColor) = when (log.status) {
-        HuntStatus.REPLIED -> "تم الرد" to RadarPrimary
-        HuntStatus.ALERT_ONLY -> "تنبيه فقط" to RadarSecondary
-        HuntStatus.SKIPPED_COOLDOWN -> "فترة التهدئة" to StatusWarning
-        HuntStatus.SKIPPED_LIMIT -> "الحد اليومي" to StatusWarning
-        HuntStatus.FAILED -> "فشل الرد" to StatusError
-        else -> log.status to RadarTextSecondary
+        HuntStatus.REPLIED -> "تم الرد" to colors.success
+        HuntStatus.ALERT_ONLY -> "تنبيه فقط" to colors.accent
+        HuntStatus.SKIPPED_COOLDOWN -> "فترة التهدئة" to colors.warning
+        HuntStatus.SKIPPED_LIMIT -> "الحد اليومي" to colors.warning
+        HuntStatus.FAILED -> "فشل الرد" to colors.danger
+        else -> log.status to colors.textSecondary
     }
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RadarSurface),
-        border = BorderStroke(1.dp, RadarOutline)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.surfaceBorder)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -130,7 +123,7 @@ fun HuntLogCard(
                             Icon(
                                 imageVector = Icons.Rounded.OpenInNew,
                                 contentDescription = "فتح الرسالة مباشرة",
-                                tint = RadarSecondary,
+                                tint = colors.accent,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -142,7 +135,7 @@ fun HuntLogCard(
                         Icon(
                             imageVector = Icons.Rounded.ContentCopy,
                             contentDescription = "نسخ الرسالة",
-                            tint = RadarTextSecondary,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -159,7 +152,7 @@ fun HuntLogCard(
             Text(
                 text = titleLine,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -169,7 +162,7 @@ fun HuntLogCard(
             Text(
                 text = log.messageText,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
+                color = colors.textSecondary,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis
             )
@@ -177,15 +170,16 @@ fun HuntLogCard(
             if (!log.replySent.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
-                    color = RadarSurfaceVariant,
+                    color = colors.inputBg,
                     shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, colors.surfaceBorderSubtle),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "الرد المرسل: ${log.replySent}",
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.labelMedium,
-                        color = RadarPrimary,
+                        color = colors.success,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -200,14 +194,14 @@ fun HuntLogCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = RadarPrimary.copy(alpha = 0.14f),
+                    color = colors.accentSoft,
                     shape = RoundedCornerShape(999.dp)
                 ) {
                     Text(
                         text = "# ${log.matchedKeyword}",
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelSmall,
-                        color = RadarPrimary,
+                        color = colors.accent,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -215,7 +209,7 @@ fun HuntLogCard(
                 Text(
                     text = TimeUtils.formatTimestamp(log.timestamp),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF8B94A6)
+                    color = colors.textMuted
                 )
             }
         }

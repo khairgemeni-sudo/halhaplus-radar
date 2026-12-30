@@ -2,7 +2,6 @@ package com.halhaplus.radar.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,12 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.halhaplus.radar.engine.HuntActionExecutor
 import com.halhaplus.radar.ui.components.HuntLogCard
-import com.halhaplus.radar.ui.theme.RadarBackground
-import com.halhaplus.radar.ui.theme.RadarOutline
-import com.halhaplus.radar.ui.theme.RadarPrimary
-import com.halhaplus.radar.ui.theme.RadarSurface
-import com.halhaplus.radar.ui.theme.RadarTextSecondary
-import com.halhaplus.radar.ui.theme.StatusError
+import com.halhaplus.radar.ui.theme.LocalRadarColors
 import com.halhaplus.radar.ui.viewmodel.HuntLogFilter
 import com.halhaplus.radar.ui.viewmodel.HuntLogViewModel
 
@@ -60,20 +54,17 @@ fun HuntLogScreen(
     actionExecutor: HuntActionExecutor,
     modifier: Modifier = Modifier
 ) {
+    val colors = LocalRadarColors.current
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showClearConfirmDialog by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(RadarBackground)
-    ) {
+    Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -81,12 +72,12 @@ fun HuntLogScreen(
                 Text(
                     text = "سجل الصيد",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = colors.textPrimary
                 )
                 Text(
                     text = "إجمالي السجلات: ${uiState.totalCount}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = RadarTextSecondary
+                    color = colors.textSecondary
                 )
             }
 
@@ -95,7 +86,7 @@ fun HuntLogScreen(
                     Icon(
                         imageVector = Icons.Rounded.DeleteSweep,
                         contentDescription = "مسح السجل",
-                        tint = StatusError
+                        tint = colors.danger
                     )
                 }
             }
@@ -117,16 +108,16 @@ fun HuntLogScreen(
                         )
                     },
                     colors = FilterChipDefaults.filterChipColors(
-                        containerColor = RadarSurface,
-                        labelColor = RadarTextSecondary,
-                        selectedContainerColor = RadarPrimary.copy(alpha = 0.2f),
-                        selectedLabelColor = RadarPrimary
+                        containerColor = colors.surface,
+                        labelColor = colors.textSecondary,
+                        selectedContainerColor = colors.accentSoft,
+                        selectedLabelColor = colors.accent
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = selected,
-                        borderColor = RadarOutline,
-                        selectedBorderColor = RadarPrimary
+                        borderColor = colors.surfaceBorder,
+                        selectedBorderColor = colors.accent
                     )
                 )
             }
@@ -137,9 +128,9 @@ fun HuntLogScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = RadarSurface),
-                border = BorderStroke(1.dp, RadarOutline)
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.surfaceBorder)
             ) {
                 Column(
                     modifier = Modifier
@@ -150,14 +141,14 @@ fun HuntLogScreen(
                     Icon(
                         imageVector = Icons.Rounded.History,
                         contentDescription = null,
-                        tint = RadarTextSecondary,
+                        tint = colors.accent,
                         modifier = Modifier.size(38.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "لا توجد نتائج في هذا التصنيف",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = colors.textPrimary,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -187,9 +178,14 @@ fun HuntLogScreen(
     if (showClearConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showClearConfirmDialog = false },
-            containerColor = RadarSurface,
-            title = { Text("مسح سجل الصيد") },
-            text = { Text("هل أنت متأكد من حذف جميع سجلات الصيد المحفوظة؟ لا يمكن التراجع عن هذا الإجراء.") },
+            containerColor = colors.surfaceSolid,
+            title = { Text("مسح سجل الصيد", color = colors.textPrimary) },
+            text = {
+                Text(
+                    "هل أنت متأكد من حذف جميع سجلات الصيد المحفوظة؟ لا يمكن التراجع عن هذا الإجراء.",
+                    color = colors.textSecondary
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -197,12 +193,12 @@ fun HuntLogScreen(
                         showClearConfirmDialog = false
                     }
                 ) {
-                    Text("مسح الكل", color = StatusError)
+                    Text("مسح الكل", color = colors.danger)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirmDialog = false }) {
-                    Text("إلغاء", color = RadarTextSecondary)
+                    Text("إلغاء", color = colors.textSecondary)
                 }
             }
         )

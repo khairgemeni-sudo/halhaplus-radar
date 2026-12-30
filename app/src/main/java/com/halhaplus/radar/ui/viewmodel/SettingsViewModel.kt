@@ -78,6 +78,12 @@ class SettingsViewModel(
         }
     }
 
+    fun setThemeStyle(style: com.halhaplus.radar.ui.theme.AppThemeStyle) {
+        viewModelScope.launch {
+            repository.setThemeStyle(style)
+        }
+    }
+
     fun triggerPreviewAlert() {
         alertDispatcher.showPreviewAlert(settings.value)
     }
