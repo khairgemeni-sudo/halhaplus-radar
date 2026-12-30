@@ -1,0 +1,350 @@
+package com.halhaplus.radar.ui.screens
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.halhaplus.radar.ui.theme.RadarBackground
+import com.halhaplus.radar.ui.theme.RadarOnPrimary
+import com.halhaplus.radar.ui.theme.RadarOutline
+import com.halhaplus.radar.ui.theme.RadarPrimary
+import com.halhaplus.radar.ui.theme.RadarSurface
+import com.halhaplus.radar.ui.theme.RadarSurfaceVariant
+import com.halhaplus.radar.ui.theme.RadarTextSecondary
+import com.halhaplus.radar.ui.theme.StatusWarning
+import com.halhaplus.radar.ui.viewmodel.SettingsViewModel
+import com.halhaplus.radar.util.PermissionUtils
+import com.halhaplus.radar.util.RadarPermissionsState
+
+@Composable
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+
+    var minDelayText by remember { mutableStateOf(settings.minDelaySec.toString()) }
+    var maxDelayText by remember { mutableStateOf(settings.maxDelaySec.toString()) }
+    var cooldownText by remember { mutableStateOf(settings.cooldownMinutes.toString()) }
+    var dailyLimitText by remember { mutableStateOf(settings.dailyLimit.toString()) }
+    var permissionsState by remember { mutableStateOf(RadarPermissionsState()) }
+
+    val postNotificationsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        permissionsState = PermissionUtils.checkPermissions(context)
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        permissionsState = PermissionUtils.checkPermissions(context)
+    }
+
+    LaunchedEffect(settings.minDelaySec, settings.maxDelaySec, settings.cooldownMinutes, settings.dailyLimit) {
+        minDelayText = settings.minDelaySec.toString()
+        maxDelayText = settings.maxDelaySec.toString()
+        cooldownText = settings.cooldownMinutes.toString()
+        dailyLimitText = settings.dailyLimit.toString()
+    }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = RadarPrimary,
+        unfocusedBorderColor = RadarOutline,
+        focusedLabelColor = RadarPrimary,
+        unfocusedLabelColor = RadarTextSecondary,
+        cursorColor = RadarPrimary
+    )
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .background(RadarBackground),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Column {
+                Text(
+                    text = "الإعدادات والأمان",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = "تحكم في حدود الرد البشري، فترات التهدئة، وصلاحيات النظام",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RadarTextSecondary
+                )
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = RadarSurface),
+                border = BorderStroke(1.dp, RadarOutline)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "المفتاح الرئيسي للرد التلقائي",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "عند إيقافه، يتحول التطبيق بالكامل لوضع التنبيه فقط.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RadarTextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = settings.isMasterAutoReplyEnabled,
+                        onCheckedChange = { viewModel.setMasterAutoReply(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = RadarOnPrimary,
+                            checkedTrackColor = RadarPrimary,
+                            uncheckedTrackColor = RadarSurfaceVariant
+                        )
+                    )
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = RadarSurface),
+                border = BorderStroke(1.dp, RadarOutline)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "ضوابط الحماية والمحاكاة البشرية",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = minDelayText,
+                            onValueChange = { minDelayText = it.filter(Char::isDigit) },
+                            label = { Text("أقل تأخير (ثانية)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                            colors = fieldColors
+                        )
+                        OutlinedTextField(
+                            value = maxDelayText,
+                            onValueChange = { maxDelayText = it.filter(Char::isDigit) },
+                            label = { Text("أقصى تأخير (ثانية)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                            colors = fieldColors
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = cooldownText,
+                            onValueChange = { cooldownText = it.filter(Char::isDigit) },
+                            label = { Text("فترة التهدئة (دقيقة)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                            colors = fieldColors
+                        )
+                        OutlinedTextField(
+                            value = dailyLimitText,
+                            onValueChange = { dailyLimitText = it.filter(Char::isDigit) },
+                            label = { Text("الحد اليومي للردود") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                            colors = fieldColors
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            val minD = minDelayText.toIntOrNull() ?: settings.minDelaySec
+                            val maxD = maxDelayText.toIntOrNull() ?: settings.maxDelaySec
+                            val cool = cooldownText.toIntOrNull() ?: settings.cooldownMinutes
+                            val limit = dailyLimitText.toIntOrNull() ?: settings.dailyLimit
+                            viewModel.updateDelayRange(minD, maxD.coerceAtLeast(minD))
+                            viewModel.updateCooldownMinutes(cool)
+                            viewModel.updateDailyLimit(limit)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = RadarPrimary,
+                            contentColor = RadarOnPrimary
+                        )
+                    ) {
+                        Text("حفظ إعدادات الحماية")
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = "صلاحيات النظام",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PermissionShortcutCard(
+                    icon = Icons.Rounded.Security,
+                    title = "الوصول إلى الإشعارات",
+                    subtitle = "السماح للرادار بقراءة إشعارات واتساب وتليجرام",
+                    isGranted = permissionsState.hasNotificationListener,
+                    onClick = { PermissionUtils.openNotificationListenerSettings(context) }
+                )
+
+                PermissionShortcutCard(
+                    icon = Icons.Rounded.NotificationsActive,
+                    title = "إذن إرسال الإشعارات",
+                    subtitle = "عرض إشعار حالة الرادار وتنبيهات الصيد",
+                    isGranted = permissionsState.hasPostNotifications,
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            postNotificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                )
+
+                PermissionShortcutCard(
+                    icon = Icons.Rounded.BatteryChargingFull,
+                    title = "استثناء تحسين البطارية",
+                    subtitle = "منع النظام من إيقاف الرادار في الخلفية",
+                    isGranted = permissionsState.isIgnoringBatteryOptimizations,
+                    onClick = { PermissionUtils.requestIgnoreBatteryOptimizations(context) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionShortcutCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    isGranted: Boolean,
+    onClick: () -> Unit
+) {
+    val statusColor = if (isGranted) RadarPrimary else StatusWarning
+    val statusText = if (isGranted) "مفعّل" else "غير مفعّل"
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = RadarSurface),
+        border = BorderStroke(1.dp, RadarOutline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = statusColor
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = RadarTextSecondary
+                )
+            }
+            Surface(
+                color = statusColor.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    text = statusText,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = statusColor
+                )
+            }
+        }
+    }
+}
