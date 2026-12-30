@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.halhaplus.radar.data.local.entity.HuntLogEntity
+import com.halhaplus.radar.data.preferences.AlertDisplayMode
 import com.halhaplus.radar.data.repository.RadarRepository
 import com.halhaplus.radar.service.RadarForegroundService
 import com.halhaplus.radar.util.PermissionUtils
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 
 data class DashboardUiState(
     val isRadarEnabled: Boolean = false,
+    val alertDisplayMode: AlertDisplayMode = AlertDisplayMode.SIDE_FLOATING,
     val scannedToday: Int = 0,
     val huntedToday: Int = 0,
     val repliedToday: Int = 0,
@@ -40,6 +42,7 @@ class DashboardViewModel(
     ) { settings, huntedToday, repliedToday, recentHunts, perms ->
         DashboardUiState(
             isRadarEnabled = settings.isRadarEnabled,
+            alertDisplayMode = settings.alertDisplayMode,
             scannedToday = settings.scannedTodayCount,
             huntedToday = huntedToday,
             repliedToday = repliedToday,

@@ -16,10 +16,14 @@ import com.halhaplus.radar.service.RadarNotificationListenerService
 data class RadarPermissionsState(
     val hasNotificationListener: Boolean = false,
     val hasPostNotifications: Boolean = true,
-    val isIgnoringBatteryOptimizations: Boolean = false
+    val isIgnoringBatteryOptimizations: Boolean = false,
+    val hasOverlayPermission: Boolean = false
 ) {
     val allGranted: Boolean
-        get() = hasNotificationListener && hasPostNotifications && isIgnoringBatteryOptimizations
+        get() = hasNotificationListener &&
+            hasPostNotifications &&
+            isIgnoringBatteryOptimizations &&
+            hasOverlayPermission
 }
 
 object PermissionUtils {
@@ -28,7 +32,8 @@ object PermissionUtils {
         return RadarPermissionsState(
             hasNotificationListener = isNotificationListenerEnabled(context),
             hasPostNotifications = hasPostNotificationsPermission(context),
-            isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations(context)
+            isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations(context),
+            hasOverlayPermission = canDrawOverlays(context)
         )
     }
 
@@ -66,11 +71,32 @@ object PermissionUtils {
         return powerManager.isIgnoringBatteryOptimizations(context.packageName)
     }
 
+    fun canDrawOverlays(context: Context): Boolean {
+        return Settings.canDrawOverlays(context)
+    }
+
     fun openNotificationListenerSettings(context: Context) {
         val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
+    }
+
+    fun openOverlayPermissionSettings(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${context.packageName}")
+        ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            val fallback = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(fallback)
+        }
     }
 
     @SuppressLint("BatteryLife")

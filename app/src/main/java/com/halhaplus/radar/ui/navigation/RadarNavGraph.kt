@@ -106,13 +106,19 @@ fun HalhaPlusRadarApp(appContainer: AppContainer) {
                 val vm: DashboardViewModel = viewModel(
                     factory = DashboardViewModel.factory(appContainer.repository)
                 )
-                DashboardScreen(viewModel = vm)
+                DashboardScreen(
+                    viewModel = vm,
+                    actionExecutor = appContainer.actionExecutor
+                )
             }
             composable(RadarDestination.HuntLog.route) {
                 val vm: HuntLogViewModel = viewModel(
                     factory = HuntLogViewModel.factory(appContainer.repository)
                 )
-                HuntLogScreen(viewModel = vm)
+                HuntLogScreen(
+                    viewModel = vm,
+                    actionExecutor = appContainer.actionExecutor
+                )
             }
             composable(RadarDestination.Rules.route) {
                 val vm: RulesViewModel = viewModel(
@@ -122,7 +128,10 @@ fun HalhaPlusRadarApp(appContainer: AppContainer) {
             }
             composable(RadarDestination.Settings.route) {
                 val vm: SettingsViewModel = viewModel(
-                    factory = SettingsViewModel.factory(appContainer.repository)
+                    factory = SettingsViewModel.factory(
+                        repository = appContainer.repository,
+                        alertDispatcher = appContainer.alertDispatcher
+                    )
                 )
                 SettingsScreen(viewModel = vm)
             }

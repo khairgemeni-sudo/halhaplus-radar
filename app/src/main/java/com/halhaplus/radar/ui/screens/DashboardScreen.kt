@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryAlert
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Radar
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.halhaplus.radar.engine.HuntActionExecutor
 import com.halhaplus.radar.ui.components.HuntLogCard
 import com.halhaplus.radar.ui.theme.RadarBackground
 import com.halhaplus.radar.ui.theme.RadarOutline
@@ -76,6 +78,7 @@ import com.halhaplus.radar.util.PermissionUtils
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel,
+    actionExecutor: HuntActionExecutor,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -108,9 +111,9 @@ fun DashboardScreen(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "مراقبة محلية فورية لإشعارات واتساب وتليجرام",
+                    text = "نمط التنبيه الحالي: ${uiState.alertDisplayMode.label}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = RadarTextSecondary
+                    color = RadarPrimary
                 )
             }
         }
@@ -141,6 +144,18 @@ fun DashboardScreen(
                     description = "مطلوبة لقراءة إشعارات واتساب وتليجرام محلياً على جهازك.",
                     actionLabel = "تفعيل الآن",
                     onAction = { PermissionUtils.openNotificationListenerSettings(context) }
+                )
+            }
+        }
+
+        if (uiState.alertDisplayMode.requiresOverlayPermission && !uiState.permissions.hasOverlayPermission) {
+            item {
+                PermissionWarningCard(
+                    icon = Icons.Rounded.Layers,
+                    title = "صلاحية الظهور فوق التطبيقات مطلوبة",
+                    description = "مطلوبة لإظهار النافذة العائمة الجانبية أو الإشعار المنبثق وسط الشاشة.",
+                    actionLabel = "السماح بالظهور",
+                    onAction = { PermissionUtils.openOverlayPermissionSettings(context) }
                 )
             }
         }
@@ -254,6 +269,9 @@ fun DashboardScreen(
                     onCopyMessage = { text ->
                         clipboardManager.setText(AnnotatedString(text))
                         Toast.makeText(context, "تم نسخ الرسالة", Toast.LENGTH_SHORT).show()
+                    },
+                    onOpenDirect = {
+                        actionExecutor.openMessageDirectly(log.id, log.appPackage)
                     }
                 )
             }

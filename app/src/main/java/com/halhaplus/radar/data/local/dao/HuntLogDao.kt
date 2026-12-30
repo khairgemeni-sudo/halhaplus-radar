@@ -56,6 +56,9 @@ interface HuntLogDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLog(log: HuntLogEntity): Long
 
+    @Query("UPDATE hunt_logs SET status = :status, replySent = :replySent WHERE id = :huntId")
+    suspend fun updateLogReplyStatus(huntId: Long, status: String, replySent: String?)
+
     @Query("DELETE FROM hunt_logs")
     suspend fun clearAllLogs()
 }

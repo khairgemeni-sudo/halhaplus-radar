@@ -43,6 +43,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.halhaplus.radar.engine.HuntActionExecutor
 import com.halhaplus.radar.ui.components.HuntLogCard
 import com.halhaplus.radar.ui.theme.RadarBackground
 import com.halhaplus.radar.ui.theme.RadarOutline
@@ -56,6 +57,7 @@ import com.halhaplus.radar.ui.viewmodel.HuntLogViewModel
 @Composable
 fun HuntLogScreen(
     viewModel: HuntLogViewModel,
+    actionExecutor: HuntActionExecutor,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -172,6 +174,9 @@ fun HuntLogScreen(
                         onCopyMessage = { text ->
                             clipboardManager.setText(AnnotatedString(text))
                             Toast.makeText(context, "تم نسخ الرسالة", Toast.LENGTH_SHORT).show()
+                        },
+                        onOpenDirect = {
+                            actionExecutor.openMessageDirectly(log.id, log.appPackage)
                         }
                     )
                 }

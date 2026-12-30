@@ -4,6 +4,8 @@ import com.halhaplus.radar.data.local.dao.HuntLogDao
 import com.halhaplus.radar.data.local.dao.RuleDao
 import com.halhaplus.radar.data.local.entity.HuntLogEntity
 import com.halhaplus.radar.data.local.entity.RuleEntity
+import com.halhaplus.radar.data.preferences.AlertDisplayMode
+import com.halhaplus.radar.data.preferences.FloatingSide
 import com.halhaplus.radar.data.preferences.RadarPreferences
 import com.halhaplus.radar.data.preferences.RadarSettings
 import com.halhaplus.radar.util.TimeUtils
@@ -47,6 +49,9 @@ class RadarRepository(
 
     suspend fun insertHuntLog(log: HuntLogEntity): Long = huntLogDao.insertLog(log)
 
+    suspend fun updateLogReplyStatus(huntId: Long, status: String, replySent: String?) =
+        huntLogDao.updateLogReplyStatus(huntId, status, replySent)
+
     suspend fun clearAllLogs() = huntLogDao.clearAllLogs()
 
     suspend fun getTodayRepliedCount(): Int =
@@ -76,6 +81,21 @@ class RadarRepository(
     suspend fun setCooldownMinutes(minutes: Int) = preferences.setCooldownMinutes(minutes)
 
     suspend fun setDailyLimit(limit: Int) = preferences.setDailyLimit(limit)
+
+    suspend fun setAlertDisplayMode(mode: AlertDisplayMode) =
+        preferences.setAlertDisplayMode(mode)
+
+    suspend fun setFloatingSide(side: FloatingSide) =
+        preferences.setFloatingSide(side)
+
+    suspend fun setOverlayAutoDismissSec(seconds: Int) =
+        preferences.setOverlayAutoDismissSec(seconds)
+
+    suspend fun setShowAlertOnAllHunts(enabled: Boolean) =
+        preferences.setShowAlertOnAllHunts(enabled)
+
+    suspend fun setAlertSoundAndVibrate(enabled: Boolean) =
+        preferences.setAlertSoundAndVibrate(enabled)
 
     suspend fun incrementScannedToday() = preferences.incrementScannedToday()
 }

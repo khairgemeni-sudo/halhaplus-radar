@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -50,6 +51,7 @@ import com.halhaplus.radar.util.TimeUtils
 fun HuntLogCard(
     log: HuntLogEntity,
     onCopyMessage: (String) -> Unit,
+    onOpenDirect: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isWhatsApp = TargetPackages.isWhatsApp(log.appPackage)
@@ -119,16 +121,31 @@ fun HuntLogCard(
                     }
                 }
 
-                IconButton(
-                    onClick = { onCopyMessage(log.messageText) },
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = "نسخ الرسالة",
-                        tint = RadarTextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onOpenDirect != null) {
+                        IconButton(
+                            onClick = onOpenDirect,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInNew,
+                                contentDescription = "فتح الرسالة مباشرة",
+                                tint = RadarSecondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = { onCopyMessage(log.messageText) },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = "نسخ الرسالة",
+                            tint = RadarTextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 

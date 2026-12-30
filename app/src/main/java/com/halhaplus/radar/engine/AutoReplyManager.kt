@@ -1,13 +1,9 @@
 package com.halhaplus.radar.engine
 
 import android.app.Notification
-import android.app.RemoteInput
-import android.content.Context
-import android.content.Intent
-import android.os.Bundle
-import androidx.core.app.NotificationCompat
 import com.halhaplus.radar.data.local.entity.HuntLogEntity
 import com.halhaplus.radar.data.local.entity.HuntStatus
+import com.halhaplus.radar.data.preferences.RadarSettings
 import com.halhaplus.radar.data.repository.RadarRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -15,9 +11,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
 
 class AutoReplyManager(
-    private val context: Context,
     private val repository: RadarRepository,
-    private val notificationHelper: RadarNotificationHelper
+    private val notificationStore: ActiveNotificationStore,
+    private val actionExecutor: HuntActionExecutor,
+    private val alertDispatcher: HuntAlertDispatcher
 ) {
     private val safetyMutex = Mutex()
 
@@ -28,6 +25,13 @@ class AutoReplyManager(
     ) {
         val settings = repository.getSettings()
         val rule = match.rule
+        val suggestedReply = parseTemplate(
+            template = rule.replyTemplate.ifBlank {
+                "أهلاً {الاسم}، متوفرين لخدمتك فوراً."
+            },
+            senderName = message.senderName,
+            groupName = message.groupName
+        )
 
         val shouldAutoReply = settings.isRadarEnabled &&
             settings.isMasterAutoReplyEnabled &&
@@ -35,18 +39,20 @@ class AutoReplyManager(
             rule.replyTemplate.isNotBlank()
 
         if (!shouldAutoReply) {
-            logHunt(
+            val huntId = logHuntAndCacheNotification(
                 message = message,
                 match = match,
                 status = HuntStatus.ALERT_ONLY,
-                replySent = null
+                replySent = null,
+                notification = notification
             )
-            notificationHelper.showHuntAlertNotification(
-                matchedKeyword = match.matchedKeyword,
-                groupName = message.groupName,
-                senderName = message.senderName,
-                messageText = message.messageText,
-                appPackage = message.appPackage
+            dispatchInteractiveAlert(
+                huntId = huntId,
+                message = message,
+                match = match,
+                suggestedReply = suggestedReply,
+                status = HuntStatus.ALERT_ONLY,
+                settings = settings
             )
             return
         }
@@ -61,12 +67,23 @@ class AutoReplyManager(
         }
 
         if (preCheckStatus != null) {
-            logHunt(
+            val huntId = logHuntAndCacheNotification(
                 message = message,
                 match = match,
                 status = preCheckStatus,
-                replySent = null
+                replySent = null,
+                notification = notification
             )
+            if (settings.showAlertOnAllHunts) {
+                dispatchInteractiveAlert(
+                    huntId = huntId,
+                    message = message,
+                    match = match,
+                    suggestedReply = suggestedReply,
+                    status = preCheckStatus,
+                    settings = settings
+                )
+            }
             return
         }
 
@@ -79,20 +96,23 @@ class AutoReplyManager(
         }
         delay(delayMillis)
 
-        val parsedReply = parseTemplate(
-            template = rule.replyTemplate,
-            senderName = message.senderName,
-            groupName = message.groupName
-        )
-
         safetyMutex.withLock {
             val latestSettings = repository.getSettings()
             if (!latestSettings.isRadarEnabled || !latestSettings.isMasterAutoReplyEnabled) {
-                logHunt(
+                val huntId = logHuntAndCacheNotification(
                     message = message,
                     match = match,
                     status = HuntStatus.ALERT_ONLY,
-                    replySent = null
+                    replySent = null,
+                    notification = notification
+                )
+                dispatchInteractiveAlert(
+                    huntId = huntId,
+                    message = message,
+                    match = match,
+                    suggestedReply = suggestedReply,
+                    status = HuntStatus.ALERT_ONLY,
+                    settings = latestSettings
                 )
                 return@withLock
             }
@@ -105,29 +125,44 @@ class AutoReplyManager(
             )
 
             if (finalCheckStatus != null) {
-                logHunt(
+                val huntId = logHuntAndCacheNotification(
                     message = message,
                     match = match,
                     status = finalCheckStatus,
-                    replySent = null
+                    replySent = null,
+                    notification = notification
                 )
+                if (latestSettings.showAlertOnAllHunts) {
+                    dispatchInteractiveAlert(
+                        huntId = huntId,
+                        message = message,
+                        match = match,
+                        suggestedReply = suggestedReply,
+                        status = finalCheckStatus,
+                        settings = latestSettings
+                    )
+                }
                 return@withLock
             }
 
-            val sentSuccessfully = sendRemoteInputReply(notification, parsedReply)
-            if (sentSuccessfully) {
-                logHunt(
+            val sentSuccessfully = actionExecutor.sendRemoteInputReply(notification, suggestedReply)
+            val finalStatus = if (sentSuccessfully) HuntStatus.REPLIED else HuntStatus.FAILED
+            val huntId = logHuntAndCacheNotification(
+                message = message,
+                match = match,
+                status = finalStatus,
+                replySent = if (sentSuccessfully) suggestedReply else null,
+                notification = notification
+            )
+
+            if (latestSettings.showAlertOnAllHunts || !sentSuccessfully) {
+                dispatchInteractiveAlert(
+                    huntId = huntId,
                     message = message,
                     match = match,
-                    status = HuntStatus.REPLIED,
-                    replySent = parsedReply
-                )
-            } else {
-                logHunt(
-                    message = message,
-                    match = match,
-                    status = HuntStatus.FAILED,
-                    replySent = null
+                    suggestedReply = suggestedReply,
+                    status = finalStatus,
+                    settings = latestSettings
                 )
             }
         }
@@ -163,66 +198,14 @@ class AutoReplyManager(
             .trim()
     }
 
-    private fun sendRemoteInputReply(notification: Notification, replyText: String): Boolean {
-        val replyAction = findReplyAction(notification) ?: return false
-        val remoteInputs = replyAction.remoteInputs ?: return false
-        if (remoteInputs.isEmpty() || replyAction.actionIntent == null) return false
-
-        return try {
-            val replyIntent = Intent()
-            val bundle = Bundle()
-            for (remoteInput in remoteInputs) {
-                bundle.putCharSequence(remoteInput.resultKey, replyText)
-            }
-            RemoteInput.addResultsToIntent(remoteInputs, replyIntent, bundle)
-            replyAction.actionIntent.send(context, 0, replyIntent)
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun findReplyAction(notification: Notification): Notification.Action? {
-        val directActions = notification.actions
-        if (directActions != null) {
-            for (action in directActions) {
-                val inputs = action.remoteInputs
-                if (inputs != null && inputs.isNotEmpty() && action.actionIntent != null) {
-                    return action
-                }
-            }
-        }
-
-        val wearableExtender = NotificationCompat.WearableExtender(notification)
-        for (compatAction in wearableExtender.actions) {
-            val compatInputs = compatAction.remoteInputs
-            if (!compatInputs.isNullOrEmpty() && compatAction.actionIntent != null) {
-                val frameworkInputs = compatInputs.map { ci ->
-                    RemoteInput.Builder(ci.resultKey)
-                        .setLabel(ci.label)
-                        .build()
-                }.toTypedArray()
-
-                val builder = Notification.Action.Builder(
-                    null,
-                    compatAction.title,
-                    compatAction.actionIntent
-                )
-                frameworkInputs.forEach { builder.addRemoteInput(it) }
-                return builder.build()
-            }
-        }
-
-        return null
-    }
-
-    private suspend fun logHunt(
+    private suspend fun logHuntAndCacheNotification(
         message: IncomingMessage,
         match: FilterMatch,
         status: String,
-        replySent: String?
-    ) {
-        repository.insertHuntLog(
+        replySent: String?,
+        notification: Notification
+    ): Long {
+        val huntId = repository.insertHuntLog(
             HuntLogEntity(
                 appPackage = message.appPackage,
                 groupName = message.groupName,
@@ -234,6 +217,41 @@ class AutoReplyManager(
                 replySent = replySent,
                 timestamp = System.currentTimeMillis()
             )
+        )
+        notificationStore.put(
+            CachedNotificationRef(
+                huntId = huntId,
+                notification = notification,
+                contentIntent = notification.contentIntent,
+                appPackage = message.appPackage,
+                senderName = message.senderName,
+                groupName = message.groupName
+            )
+        )
+        return huntId
+    }
+
+    private fun dispatchInteractiveAlert(
+        huntId: Long,
+        message: IncomingMessage,
+        match: FilterMatch,
+        suggestedReply: String,
+        status: String,
+        settings: RadarSettings
+    ) {
+        alertDispatcher.dispatchAlert(
+            payload = HuntAlertPayload(
+                huntId = huntId,
+                appPackage = message.appPackage,
+                groupName = message.groupName,
+                senderName = message.senderName,
+                messageText = message.messageText,
+                matchedRuleName = match.rule.name,
+                matchedKeyword = match.matchedKeyword,
+                suggestedReply = suggestedReply,
+                status = status
+            ),
+            settings = settings
         )
     }
 }

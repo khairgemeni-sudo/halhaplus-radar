@@ -2,6 +2,7 @@ package com.halhaplus.radar.ui.screens
 
 import android.Manifest
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -16,22 +17,30 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -46,15 +55,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.halhaplus.radar.data.preferences.AlertDisplayMode
+import com.halhaplus.radar.data.preferences.FloatingSide
 import com.halhaplus.radar.ui.theme.RadarBackground
 import com.halhaplus.radar.ui.theme.RadarOnPrimary
 import com.halhaplus.radar.ui.theme.RadarOutline
 import com.halhaplus.radar.ui.theme.RadarPrimary
+import com.halhaplus.radar.ui.theme.RadarSecondary
 import com.halhaplus.radar.ui.theme.RadarSurface
 import com.halhaplus.radar.ui.theme.RadarSurfaceVariant
 import com.halhaplus.radar.ui.theme.RadarTextSecondary
@@ -112,15 +125,230 @@ fun SettingsScreen(
         item {
             Column {
                 Text(
-                    text = "الإعدادات والأمان",
+                    text = "الإعدادات والتخصيص",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "تحكم في حدود الرد البشري، فترات التهدئة، وصلاحيات النظام",
+                    text = "خصّص شكل الإشعارات العائمة، ضوابط الرد البشري، وصلاحيات النظام",
                     style = MaterialTheme.typography.bodyMedium,
                     color = RadarTextSecondary
                 )
+            }
+        }
+
+        // Alert Style Customization Card
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = RadarSurface),
+                border = BorderStroke(1.dp, RadarOutline)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "نمط عرض تنبيه الصيدة",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "اختر الطريقة التي تفضلها لظهور الرسالة وأزرار الرد والفتح المباشر:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RadarTextSecondary
+                    )
+
+                    AlertDisplayMode.entries.forEach { mode ->
+                        val selected = settings.alertDisplayMode == mode
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.setAlertDisplayMode(mode) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) RadarPrimary.copy(alpha = 0.12f) else RadarSurfaceVariant,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) RadarPrimary else RadarOutline
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = selected,
+                                    onClick = { viewModel.setAlertDisplayMode(mode) },
+                                    colors = RadioButtonDefaults.colors(
+                                        selectedColor = RadarPrimary,
+                                        unselectedColor = RadarTextSecondary
+                                    )
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = mode.label,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = mode.description,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = RadarTextSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (settings.alertDisplayMode == AlertDisplayMode.SIDE_FLOATING ||
+                        settings.alertDisplayMode == AlertDisplayMode.BOTH_TOP_AND_SIDE
+                    ) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "جهة ظهور النافذة العائمة",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = RadarTextSecondary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FloatingSide.entries.forEach { side ->
+                                val selected = settings.floatingSide == side
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { viewModel.setFloatingSide(side) },
+                                    label = { Text(side.label) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = RadarSurfaceVariant,
+                                        labelColor = RadarTextSecondary,
+                                        selectedContainerColor = RadarPrimary.copy(alpha = 0.2f),
+                                        selectedLabelColor = RadarPrimary
+                                    )
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "مدة بقاء النافذة الجانبية",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = RadarTextSecondary
+                        )
+                        val durations = listOf(8 to "8 ثوانٍ", 15 to "15 ثانية", 30 to "30 ثانية", 0 to "حتى الإغلاق")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            durations.forEach { (sec, label) ->
+                                val selected = settings.overlayAutoDismissSec == sec
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { viewModel.setOverlayAutoDismissSec(sec) },
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = RadarSurfaceVariant,
+                                        labelColor = RadarTextSecondary,
+                                        selectedContainerColor = RadarSecondary.copy(alpha = 0.22f),
+                                        selectedLabelColor = RadarSecondary
+                                    )
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "إظهار التنبيه لجميع الصيدات",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                text = "يعرض التنبيه التفاعلي حتى عند تفعيل الرد التلقائي.",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = RadarTextSecondary
+                            )
+                        }
+                        Switch(
+                            checked = settings.showAlertOnAllHunts,
+                            onCheckedChange = { viewModel.setShowAlertOnAllHunts(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = RadarOnPrimary,
+                                checkedTrackColor = RadarPrimary,
+                                uncheckedTrackColor = RadarSurfaceVariant
+                            )
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "الصوت والاهتزاز للتنبيه",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                text = "تنبيه صوتي واهتزاز واضح عند التقاط رسالة جديدة.",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = RadarTextSecondary
+                            )
+                        }
+                        Switch(
+                            checked = settings.alertSoundAndVibrate,
+                            onCheckedChange = { viewModel.setAlertSoundAndVibrate(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = RadarOnPrimary,
+                                checkedTrackColor = RadarPrimary,
+                                uncheckedTrackColor = RadarSurfaceVariant
+                            )
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            if (settings.alertDisplayMode.requiresOverlayPermission &&
+                                !PermissionUtils.canDrawOverlays(context)
+                            ) {
+                                Toast.makeText(
+                                    context,
+                                    "يرجى تفعيل صلاحية الظهور فوق التطبيقات لعرض النوافذ العائمة",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                PermissionUtils.openOverlayPermissionSettings(context)
+                            } else {
+                                viewModel.triggerPreviewAlert()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, RadarSecondary)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = RadarSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "تجربة التنبيه الآن",
+                            color = RadarSecondary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
 
@@ -236,6 +464,7 @@ fun SettingsScreen(
                             viewModel.updateDelayRange(minD, maxD.coerceAtLeast(minD))
                             viewModel.updateCooldownMinutes(cool)
                             viewModel.updateDailyLimit(limit)
+                            Toast.makeText(context, "تم حفظ إعدادات الحماية", Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -269,9 +498,17 @@ fun SettingsScreen(
                 )
 
                 PermissionShortcutCard(
+                    icon = Icons.Rounded.Layers,
+                    title = "الظهور فوق التطبيقات الأخرى",
+                    subtitle = "مطلوب للنافذة العائمة الجانبية والإشعار المنبثق وسط الشاشة",
+                    isGranted = permissionsState.hasOverlayPermission,
+                    onClick = { PermissionUtils.openOverlayPermissionSettings(context) }
+                )
+
+                PermissionShortcutCard(
                     icon = Icons.Rounded.NotificationsActive,
                     title = "إذن إرسال الإشعارات",
-                    subtitle = "عرض إشعار حالة الرادار وتنبيهات الصيد",
+                    subtitle = "عرض إشعار حالة الرادار وتنبيهات الصيد من الأعلى",
                     isGranted = permissionsState.hasPostNotifications,
                     onClick = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
