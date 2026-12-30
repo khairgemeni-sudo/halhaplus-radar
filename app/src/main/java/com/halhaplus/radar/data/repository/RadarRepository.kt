@@ -100,5 +100,8 @@ class RadarRepository(
     suspend fun setThemeStyle(style: com.halhaplus.radar.ui.theme.AppThemeStyle) =
         preferences.setThemeStyle(style)
 
+    suspend fun setOnboardingCompleted(completed: Boolean) =
+        preferences.setOnboardingCompleted(completed)
+
     suspend fun incrementScannedToday() = preferences.incrementScannedToday()
 }

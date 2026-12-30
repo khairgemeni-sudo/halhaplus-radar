@@ -11,6 +11,15 @@ enum class AppThemeStyle(
     val previewAccent: Color,
     val previewBg: Color
 ) {
+    SILVER_VIOLET(
+        key = "silver-violet",
+        label = "الفضي البنفسجي الزجاجي",
+        shortLabel = "فضي بنفسجي",
+        subtitle = "زجاج سائل فضي مع أزرار كبسولية بنفسجية متوهجة",
+        isDark = false,
+        previewAccent = Color(0xFF7C3AED),
+        previewBg = Color(0xFFE6EBF5)
+    ),
     GOLD_NEON(
         key = "gold-neon",
         label = "النيون الذهبي الفاخر",
@@ -55,7 +64,7 @@ enum class AppThemeStyle(
 
     companion object {
         fun fromKey(key: String?): AppThemeStyle =
-            entries.firstOrNull { it.key == key } ?: GOLD_NEON
+            entries.firstOrNull { it.key == key } ?: SILVER_VIOLET
     }
 }
 
@@ -71,6 +80,7 @@ data class RadarThemePalette(
     val surfaceElevated: Color,
     val surfaceBorder: Color,
     val surfaceBorderSubtle: Color,
+    val glassHighlight: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val textMuted: Color,
@@ -95,6 +105,40 @@ data class RadarThemePalette(
 val WhatsAppGreen = Color(0xFF25D366)
 val TelegramBlue = Color(0xFF229ED9)
 
+val SilverVioletPalette = RadarThemePalette(
+    style = AppThemeStyle.SILVER_VIOLET,
+    isDark = false,
+    appBg = Color(0xFFE9EDF6),
+    bgGlowTop = Color(0x408B5CF6),
+    bgGlowBottom = Color(0x3338BDF8),
+    bgGradientEnd = Color(0xFFD5DCEE),
+    surface = Color(0xC7FFFFFF),
+    surfaceSolid = Color(0xFFF3F5FB),
+    surfaceElevated = Color(0xEBFFFFFF),
+    surfaceBorder = Color(0x668B5CF6),
+    surfaceBorderSubtle = Color(0x264C1D95),
+    glassHighlight = Color(0xE6FFFFFF),
+    textPrimary = Color(0xFF1A1635),
+    textSecondary = Color(0xFF4F4B73),
+    textMuted = Color(0xFF7B779E),
+    accent = Color(0xFF7C3AED),
+    accent2 = Color(0xFF6366F1),
+    accentContrast = Color(0xFFFFFFFF),
+    accentSoft = Color(0x217C3AED),
+    success = Color(0xFF059669),
+    successSoft = Color(0x21059669),
+    danger = Color(0xFFE11D48),
+    dangerSoft = Color(0x21E11D48),
+    warning = Color(0xFFD97706),
+    warningSoft = Color(0x21D97706),
+    navBg = Color(0xE6F6F7FC),
+    navBorder = Color(0x80FFFFFF),
+    navActiveBg = Color(0xFF7C3AED),
+    navActiveText = Color(0xFFFFFFFF),
+    navInactiveText = Color(0xFF6D6891),
+    inputBg = Color(0xE6FFFFFF)
+)
+
 val GoldNeonPalette = RadarThemePalette(
     style = AppThemeStyle.GOLD_NEON,
     isDark = true,
@@ -107,6 +151,7 @@ val GoldNeonPalette = RadarThemePalette(
     surfaceElevated = Color(0xFF1A1D26),
     surfaceBorder = Color(0x38F5B942),
     surfaceBorderSubtle = Color(0x14FFFFFF),
+    glassHighlight = Color(0x33F5B942),
     textPrimary = Color(0xFFFAF8F5),
     textSecondary = Color(0xFFA1A1AA),
     textMuted = Color(0xFF71717A),
@@ -140,6 +185,7 @@ val SageGlassPalette = RadarThemePalette(
     surfaceElevated = Color(0xE0FFFFFF),
     surfaceBorder = Color(0xB3FFFFFF),
     surfaceBorderSubtle = Color(0x210C3B38),
+    glassHighlight = Color(0xE6FFFFFF),
     textPrimary = Color(0xFF0C2B29),
     textSecondary = Color(0xFF2E524F),
     textMuted = Color(0xFF4B706C),
@@ -173,6 +219,7 @@ val IcyCyberPalette = RadarThemePalette(
     surfaceElevated = Color(0xF5FFFFFF),
     surfaceBorder = Color(0x5238BDF8),
     surfaceBorderSubtle = Color(0x170F1E3D),
+    glassHighlight = Color(0xE6FFFFFF),
     textPrimary = Color(0xFF0F1E3D),
     textSecondary = Color(0xFF475D85),
     textMuted = Color(0xFF647AA3),
@@ -206,6 +253,7 @@ val TactileDarkPalette = RadarThemePalette(
     surfaceElevated = Color(0xFF1C273A),
     surfaceBorder = Color(0x1AFFFFFF),
     surfaceBorderSubtle = Color(0x12FFFFFF),
+    glassHighlight = Color(0x2E38BDF8),
     textPrimary = Color(0xFFF1F5F9),
     textSecondary = Color(0xFF94A3B8),
     textMuted = Color(0xFF64748B),
@@ -228,6 +276,7 @@ val TactileDarkPalette = RadarThemePalette(
 )
 
 fun paletteFor(style: AppThemeStyle): RadarThemePalette = when (style) {
+    AppThemeStyle.SILVER_VIOLET -> SilverVioletPalette
     AppThemeStyle.GOLD_NEON -> GoldNeonPalette
     AppThemeStyle.SAGE_GLASS -> SageGlassPalette
     AppThemeStyle.ICY_CYBER -> IcyCyberPalette

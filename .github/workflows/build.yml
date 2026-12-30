@@ -34,13 +34,13 @@ jobs:
         run: ./gradlew assembleDebug --stacktrace
 
       - name: Rename Debug APK for Release
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/HalhaPlus-Radar-v1.2.0-debug.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/HalhaPlus-Radar-v1.3.0-debug.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: HalhaPlus-Radar-Debug-APK
-          path: app/build/outputs/apk/debug/HalhaPlus-Radar-v1.2.0-debug.apk
+          path: app/build/outputs/apk/debug/HalhaPlus-Radar-v1.3.0-debug.apk
           retention-days: 14
 
       - name: Publish Direct Download Release
@@ -48,12 +48,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.2.0"
-          APK="app/build/outputs/apk/debug/HalhaPlus-Radar-v1.2.0-debug.apk"
+          TAG="v1.3.0"
+          APK="app/build/outputs/apk/debug/HalhaPlus-Radar-v1.3.0-debug.apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
             gh release create "$TAG" "$APK" \
-              --title "رادار حلها بلس v1.2.0 (4 ثيمات فاخرة + شريط سفلي عائم)" \
-              --notes "إضافة 4 ثيمات كاملة للتطبيق والنوافذ العائمة: النيون الذهبي الفاخر، الزجاج الضبابي الفاتح، الأزرق الجليدي النيوني، والداكن الأزرق الناعم، مع شريط سفلي عائم وزر تبديل فوري للثيم."
+              --title "رادار حلها بلس v1.3.0 (ثيم فضي بنفسجي + سبلاش 5ث + جولة تعليمية + سحب بين التبويبات)" \
+              --notes "إضافة الثيم الفضي البنفسجي الزجاجي السائل (Liquid Glass) مع أزرار كبسولية متوهجة، سبلاش سكرين متحركة 5 ثوانٍ، دليل تعليمي تفاعلي لأول تشغيل، وسحب سلس يمين ويسار مع انيميشن بين التبويبات."
           fi

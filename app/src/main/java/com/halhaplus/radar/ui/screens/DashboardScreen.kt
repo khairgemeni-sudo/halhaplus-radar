@@ -64,6 +64,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.halhaplus.radar.engine.HuntActionExecutor
 import com.halhaplus.radar.ui.components.HuntLogCard
+import com.halhaplus.radar.ui.components.LiquidGlassCard
+import com.halhaplus.radar.ui.components.LiquidPillButton
 import com.halhaplus.radar.ui.theme.LocalRadarColors
 import com.halhaplus.radar.ui.viewmodel.DashboardViewModel
 import com.halhaplus.radar.util.PermissionUtils
@@ -276,99 +278,80 @@ private fun RadarToggleCard(
 
     val statusAccent = if (isActive) colors.accent else colors.danger
 
-    Card(
+    LiquidGlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
-        border = BorderStroke(
-            width = 1.2.dp,
-            color = if (isActive) colors.accent.copy(alpha = 0.55f) else colors.surfaceBorder
-        )
+        cornerRadius = 26.dp,
+        borderAccent = if (isActive) colors.accent else colors.surfaceBorder,
+        contentPadding = 18.dp
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(56.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier.size(54.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isActive) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .scale(pulseScale)
-                                .clip(CircleShape)
-                                .background(colors.accent.copy(alpha = 0.22f))
-                        )
-                    }
+                if (isActive) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(50.dp)
+                            .scale(pulseScale)
                             .clip(CircleShape)
-                            .background(
-                                if (isActive) {
-                                    Brush.linearGradient(listOf(colors.accent, colors.accent2))
-                                } else {
-                                    Brush.linearGradient(
-                                        listOf(colors.dangerSoft, colors.dangerSoft)
-                                    )
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Radar,
-                            contentDescription = null,
-                            tint = if (isActive) colors.accentContrast else statusAccent,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isActive) "الرادار نشط الآن" else "الرادار متوقف",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.textPrimary
+                            .background(colors.accent.copy(alpha = 0.22f))
                     )
-                    Text(
-                        text = "نمط التنبيه: $alertModeLabel",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.accent
+                }
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isActive) {
+                                Brush.linearGradient(listOf(colors.accent, colors.accent2))
+                            } else {
+                                Brush.linearGradient(
+                                    listOf(colors.dangerSoft, colors.dangerSoft)
+                                )
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Radar,
+                        contentDescription = null,
+                        tint = if (isActive) colors.accentContrast else statusAccent,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            Button(
-                onClick = onToggle,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isActive) colors.danger else colors.accent,
-                    contentColor = if (isActive) Color.White else colors.accentContrast
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.PowerSettingsNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isActive) "إيقاف الرادار" else "تشغيل الرادار",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    text = if (isActive) "الرادار نشط الآن" else "الرادار متوقف",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = "نمط التنبيه: $alertModeLabel",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.accent
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        LiquidPillButton(
+            text = if (isActive) "إيقاف الرادار" else "تشغيل الرادار",
+            icon = Icons.Rounded.PowerSettingsNew,
+            startColor = if (isActive) colors.danger else colors.accent,
+            endColor = if (isActive) colors.danger else colors.accent2,
+            textColor = if (isActive) Color.White else colors.accentContrast,
+            onClick = onToggle,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

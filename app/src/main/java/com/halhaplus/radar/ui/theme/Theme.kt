@@ -23,11 +23,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowCompat
 
-val LocalRadarColors = staticCompositionLocalOf { GoldNeonPalette }
+val LocalRadarColors = staticCompositionLocalOf { SilverVioletPalette }
 
 @Composable
 fun HalhaPlusRadarTheme(
-    themeStyle: AppThemeStyle = AppThemeStyle.GOLD_NEON,
+    themeStyle: AppThemeStyle = AppThemeStyle.SILVER_VIOLET,
     content: @Composable () -> Unit
 ) {
     val palette = paletteFor(themeStyle)

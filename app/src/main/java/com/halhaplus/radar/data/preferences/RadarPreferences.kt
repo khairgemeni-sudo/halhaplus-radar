@@ -73,7 +73,8 @@ data class RadarSettings(
     val overlayAutoDismissSec: Int = 15,
     val showAlertOnAllHunts: Boolean = true,
     val alertSoundAndVibrate: Boolean = true,
-    val themeStyle: AppThemeStyle = AppThemeStyle.GOLD_NEON
+    val themeStyle: AppThemeStyle = AppThemeStyle.SILVER_VIOLET,
+    val hasCompletedOnboarding: Boolean = false
 )
 
 class RadarPreferences(context: Context) {
@@ -95,6 +96,7 @@ class RadarPreferences(context: Context) {
         val SHOW_ALERT_ON_ALL_HUNTS = booleanPreferencesKey("show_alert_on_all_hunts")
         val ALERT_SOUND_VIBRATE = booleanPreferencesKey("alert_sound_vibrate")
         val THEME_STYLE = stringPreferencesKey("theme_style")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     val settingsFlow: Flow<RadarSettings> = dataStore.data.map { prefs ->
@@ -121,7 +123,8 @@ class RadarPreferences(context: Context) {
             overlayAutoDismissSec = (prefs[Keys.OVERLAY_AUTO_DISMISS_SEC] ?: 15).coerceIn(0, 120),
             showAlertOnAllHunts = prefs[Keys.SHOW_ALERT_ON_ALL_HUNTS] ?: true,
             alertSoundAndVibrate = prefs[Keys.ALERT_SOUND_VIBRATE] ?: true,
-            themeStyle = AppThemeStyle.fromKey(prefs[Keys.THEME_STYLE])
+            themeStyle = AppThemeStyle.fromKey(prefs[Keys.THEME_STYLE]),
+            hasCompletedOnboarding = prefs[Keys.ONBOARDING_COMPLETED] ?: false
         )
     }
 
@@ -174,6 +177,10 @@ class RadarPreferences(context: Context) {
 
     suspend fun setThemeStyle(style: AppThemeStyle) {
         dataStore.edit { it[Keys.THEME_STYLE] = style.key }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
     }
 
     suspend fun incrementScannedToday() {

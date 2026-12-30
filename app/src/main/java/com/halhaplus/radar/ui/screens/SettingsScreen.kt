@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.halhaplus.radar.data.preferences.AlertDisplayMode
 import com.halhaplus.radar.data.preferences.FloatingSide
+import com.halhaplus.radar.ui.components.LiquidPillButton
 import com.halhaplus.radar.ui.theme.AppThemeStyle
 import com.halhaplus.radar.ui.theme.LocalRadarColors
 import com.halhaplus.radar.ui.viewmodel.SettingsViewModel
@@ -77,6 +78,7 @@ import com.halhaplus.radar.util.RadarPermissionsState
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onReplayOnboarding: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = LocalRadarColors.current
@@ -159,7 +161,7 @@ fun SettingsScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "ثيم التطبيق (4 ثيمات فاخرة)",
+                            text = "ثيم التطبيق (5 ثيمات فاخرة)",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary
@@ -510,7 +512,8 @@ fun SettingsScreen(
                         )
                     }
 
-                    Button(
+                    LiquidPillButton(
+                        text = "حفظ إعدادات الحماية",
                         onClick = {
                             val minD = minDelayText.toIntOrNull() ?: settings.minDelaySec
                             val maxD = maxDelayText.toIntOrNull() ?: settings.maxDelaySec
@@ -521,15 +524,8 @@ fun SettingsScreen(
                             viewModel.updateDailyLimit(limit)
                             Toast.makeText(context, "تم حفظ إعدادات الحماية", Toast.LENGTH_SHORT).show()
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.accent,
-                            contentColor = colors.accentContrast
-                        )
-                    ) {
-                        Text("حفظ إعدادات الحماية", fontWeight = FontWeight.Bold)
-                    }
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
@@ -578,6 +574,16 @@ fun SettingsScreen(
                     subtitle = "منع النظام من إيقاف الرادار في الخلفية",
                     isGranted = permissionsState.isIgnoringBatteryOptimizations,
                     onClick = { PermissionUtils.requestIgnoreBatteryOptimizations(context) }
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                LiquidPillButton(
+                    text = "إعادة عرض الدليل التعليمي",
+                    icon = Icons.Rounded.PlayArrow,
+                    outlined = true,
+                    onClick = onReplayOnboarding,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }

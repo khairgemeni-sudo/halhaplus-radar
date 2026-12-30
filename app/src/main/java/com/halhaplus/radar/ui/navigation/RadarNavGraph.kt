@@ -1,8 +1,14 @@
 package com.halhaplus.radar.ui.navigation
 
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,19 +46,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import com.halhaplus.radar.data.preferences.RadarSettings
 import com.halhaplus.radar.di.AppContainer
 import com.halhaplus.radar.service.RadarForegroundService
@@ -67,38 +72,55 @@ import com.halhaplus.radar.ui.viewmodel.RulesViewModel
 import com.halhaplus.radar.ui.viewmodel.SettingsViewModel
 import com.halhaplus.radar.util.PermissionUtils
 import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
 
 sealed class RadarDestination(
-    val route: String,
+    val index: Int,
     val label: String,
     val icon: ImageVector
 ) {
-    data object Dashboard : RadarDestination("dashboard", "الرئيسية", Icons.Rounded.Dashboard)
-    data object HuntLog : RadarDestination("hunt_log", "السجل", Icons.Rounded.History)
-    data object Rules : RadarDestination("rules", "القواعد", Icons.Rounded.Rule)
-    data object Settings : RadarDestination("settings", "الإعدادات", Icons.Rounded.Settings)
+    data object Dashboard : RadarDestination(0, "الرئيسية", Icons.Rounded.Dashboard)
+    data object HuntLog : RadarDestination(1, "السجل", Icons.Rounded.History)
+    data object Rules : RadarDestination(2, "القواعد", Icons.Rounded.Rule)
+    data object Settings : RadarDestination(3, "الإعدادات", Icons.Rounded.Settings)
 }
 
 @Composable
 fun HalhaPlusRadarApp(
     appContainer: AppContainer,
-    settings: RadarSettings
+    settings: RadarSettings,
+    onReplayOnboarding: () -> Unit = {}
 ) {
-    val navController = rememberNavController()
     val colors = LocalRadarColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
 
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
+    val dashboardVm: DashboardViewModel = viewModel(
+        factory = DashboardViewModel.factory(appContainer.repository)
+    )
+    val huntLogVm: HuntLogViewModel = viewModel(
+        factory = HuntLogViewModel.factory(appContainer.repository)
+    )
+    val rulesVm: RulesViewModel = viewModel(
+        factory = RulesViewModel.factory(appContainer.repository)
+    )
+    val settingsVm: SettingsViewModel = viewModel(
+        factory = SettingsViewModel.factory(
+            repository = appContainer.repository,
+            alertDispatcher = appContainer.alertDispatcher
+        )
+    )
 
-    val navigateTo: (RadarDestination) -> Unit = { destination ->
-        navController.navigate(destination.route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
+    val navigateToPage: (Int) -> Unit = { pageIndex ->
+        scope.launch {
+            pagerState.animateScrollToPage(
+                page = pageIndex,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
         }
     }
 
@@ -108,7 +130,7 @@ fun HalhaPlusRadarApp(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            // Top Studio Brand Header + Quick Theme Cycle Button
+            // Top Brand Header + Quick Theme Cycle Pill
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -129,6 +151,11 @@ fun HalhaPlusRadarApp(
                             .clip(RoundedCornerShape(14.dp))
                             .background(
                                 Brush.linearGradient(listOf(colors.accent, colors.accent2))
+                            )
+                            .border(
+                                1.2.dp,
+                                Color.White.copy(alpha = 0.55f),
+                                RoundedCornerShape(14.dp)
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -159,7 +186,7 @@ fun HalhaPlusRadarApp(
                             )
                         }
                         Text(
-                            text = if (settings.isRadarEnabled) "الرادار نشط • يراقب الآن" else "مراقبة واتساب وتليجرام",
+                            text = if (settings.isRadarEnabled) "الرادار نشط • يراقب الآن" else "اسحب يميناً أو يساراً للتنقل",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )
@@ -169,16 +196,19 @@ fun HalhaPlusRadarApp(
                 // Quick Theme Switcher Pill
                 Surface(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(999.dp))
                         .clickable {
                             scope.launch {
                                 val nextTheme = settings.themeStyle.next()
                                 appContainer.repository.setThemeStyle(nextTheme)
                             }
                         },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(999.dp),
                     color = colors.surface,
-                    border = BorderStroke(1.dp, colors.surfaceBorder)
+                    border = BorderStroke(
+                        1.2.dp,
+                        Brush.linearGradient(listOf(colors.glassHighlight, colors.surfaceBorder))
+                    )
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -201,60 +231,57 @@ fun HalhaPlusRadarApp(
                 }
             }
 
-            // Main Content + Floating Bottom Dock Overlay
+            // Swipeable Animated HorizontalPager + Floating Bottom Dock
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                NavHost(
-                    navController = navController,
-                    startDestination = RadarDestination.Dashboard.route,
+                HorizontalPager(
+                    state = pagerState,
+                    beyondViewportPageCount = 1,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(bottom = 86.dp)
-                ) {
-                    composable(RadarDestination.Dashboard.route) {
-                        val vm: DashboardViewModel = viewModel(
-                            factory = DashboardViewModel.factory(appContainer.repository)
-                        )
-                        DashboardScreen(
-                            viewModel = vm,
-                            actionExecutor = appContainer.actionExecutor
-                        )
-                    }
-                    composable(RadarDestination.HuntLog.route) {
-                        val vm: HuntLogViewModel = viewModel(
-                            factory = HuntLogViewModel.factory(appContainer.repository)
-                        )
-                        HuntLogScreen(
-                            viewModel = vm,
-                            actionExecutor = appContainer.actionExecutor
-                        )
-                    }
-                    composable(RadarDestination.Rules.route) {
-                        val vm: RulesViewModel = viewModel(
-                            factory = RulesViewModel.factory(appContainer.repository)
-                        )
-                        RulesScreen(viewModel = vm)
-                    }
-                    composable(RadarDestination.Settings.route) {
-                        val vm: SettingsViewModel = viewModel(
-                            factory = SettingsViewModel.factory(
-                                repository = appContainer.repository,
-                                alertDispatcher = appContainer.alertDispatcher
+                ) { page ->
+                    val pageOffset = (
+                        (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                    ).absoluteValue
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val scale = 1f - (pageOffset.coerceIn(0f, 1f) * 0.045f)
+                                scaleX = scale
+                                scaleY = scale
+                                alpha = 1f - (pageOffset.coerceIn(0f, 1f) * 0.30f)
+                            }
+                    ) {
+                        when (page) {
+                            0 -> DashboardScreen(
+                                viewModel = dashboardVm,
+                                actionExecutor = appContainer.actionExecutor
                             )
-                        )
-                        SettingsScreen(viewModel = vm)
+                            1 -> HuntLogScreen(
+                                viewModel = huntLogVm,
+                                actionExecutor = appContainer.actionExecutor
+                            )
+                            2 -> RulesScreen(viewModel = rulesVm)
+                            3 -> SettingsScreen(
+                                viewModel = settingsVm,
+                                onReplayOnboarding = onReplayOnboarding
+                            )
+                        }
                     }
                 }
 
                 // Floating Pill Bottom Navigation Dock + Central Glowing FAB
                 FloatingBottomNavDock(
-                    currentRoute = currentRoute,
+                    currentPage = pagerState.currentPage,
                     themeStyle = settings.themeStyle,
                     isRadarEnabled = settings.isRadarEnabled,
-                    onSelect = navigateTo,
+                    onSelectPage = navigateToPage,
                     onCenterAction = {
                         scope.launch {
                             if (!settings.isRadarEnabled && !PermissionUtils.isNotificationListenerEnabled(context)) {
@@ -289,10 +316,10 @@ fun HalhaPlusRadarApp(
 
 @Composable
 private fun FloatingBottomNavDock(
-    currentRoute: String?,
+    currentPage: Int,
     themeStyle: AppThemeStyle,
     isRadarEnabled: Boolean,
-    onSelect: (RadarDestination) -> Unit,
+    onSelectPage: (Int) -> Unit,
     onCenterAction: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -308,13 +335,16 @@ private fun FloatingBottomNavDock(
                 .height(66.dp)
                 .shadow(
                     elevation = 16.dp,
-                    shape = RoundedCornerShape(26.dp),
-                    ambientColor = Color.Black.copy(alpha = 0.45f),
-                    spotColor = Color.Black.copy(alpha = 0.45f)
+                    shape = RoundedCornerShape(999.dp),
+                    ambientColor = colors.accent.copy(alpha = 0.30f),
+                    spotColor = Color.Black.copy(alpha = 0.35f)
                 ),
-            shape = RoundedCornerShape(26.dp),
+            shape = RoundedCornerShape(999.dp),
             color = colors.navBg,
-            border = BorderStroke(1.dp, colors.navBorder)
+            border = BorderStroke(
+                1.2.dp,
+                Brush.linearGradient(listOf(colors.glassHighlight, colors.navBorder))
+            )
         ) {
             Row(
                 modifier = Modifier
@@ -325,36 +355,35 @@ private fun FloatingBottomNavDock(
             ) {
                 DockNavItem(
                     destination = RadarDestination.Dashboard,
-                    selected = currentRoute == RadarDestination.Dashboard.route,
-                    onClick = { onSelect(RadarDestination.Dashboard) },
+                    selected = currentPage == RadarDestination.Dashboard.index,
+                    onClick = { onSelectPage(RadarDestination.Dashboard.index) },
                     modifier = Modifier.weight(1f)
                 )
                 DockNavItem(
                     destination = RadarDestination.HuntLog,
-                    selected = currentRoute == RadarDestination.HuntLog.route,
-                    onClick = { onSelect(RadarDestination.HuntLog) },
+                    selected = currentPage == RadarDestination.HuntLog.index,
+                    onClick = { onSelectPage(RadarDestination.HuntLog.index) },
                     modifier = Modifier.weight(1f)
                 )
 
-                // Space for Central Glowing FAB
                 Spacer(modifier = Modifier.width(62.dp))
 
                 DockNavItem(
                     destination = RadarDestination.Rules,
-                    selected = currentRoute == RadarDestination.Rules.route,
-                    onClick = { onSelect(RadarDestination.Rules) },
+                    selected = currentPage == RadarDestination.Rules.index,
+                    onClick = { onSelectPage(RadarDestination.Rules.index) },
                     modifier = Modifier.weight(1f)
                 )
                 DockNavItem(
                     destination = RadarDestination.Settings,
-                    selected = currentRoute == RadarDestination.Settings.route,
-                    onClick = { onSelect(RadarDestination.Settings) },
+                    selected = currentPage == RadarDestination.Settings.index,
+                    onClick = { onSelectPage(RadarDestination.Settings.index) },
                     modifier = Modifier.weight(1f)
                 )
             }
         }
 
-        // Center Glowing FAB (Diamond in Gold Neon, Orb in Sage/Icy, Rounded Square in Tactile Dark)
+        // Center Glowing FAB
         val fabRotation = if (themeStyle == AppThemeStyle.GOLD_NEON) 45f else 0f
         val fabShape = when (themeStyle) {
             AppThemeStyle.GOLD_NEON -> RoundedCornerShape(14.dp)
@@ -365,10 +394,10 @@ private fun FloatingBottomNavDock(
         Box(
             modifier = Modifier
                 .offset(y = (-18).dp)
-                .size(52.dp)
+                .size(54.dp)
                 .rotate(fabRotation)
                 .shadow(
-                    elevation = 14.dp,
+                    elevation = 16.dp,
                     shape = fabShape,
                     ambientColor = colors.accent,
                     spotColor = colors.accent
@@ -390,7 +419,7 @@ private fun FloatingBottomNavDock(
                 shape = fabShape,
                 border = BorderStroke(
                     2.dp,
-                    if (isRadarEnabled) colors.surfaceSolid else colors.accent
+                    if (isRadarEnabled) Color.White.copy(alpha = 0.7f) else colors.accent
                 )
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -416,13 +445,31 @@ private fun DockNavItem(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalRadarColors.current
-    val contentColor = if (selected) colors.navActiveText else colors.navInactiveText
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) colors.navActiveBg else Color.Transparent,
+        animationSpec = tween(260),
+        label = "navBg"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) colors.navActiveText else colors.navInactiveText,
+        animationSpec = tween(260),
+        label = "navFg"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.05f else 0.96f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "navScale"
+    )
 
     Box(
         modifier = modifier
+            .scale(scale)
             .height(48.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) colors.navActiveBg else Color.Transparent)
+            .clip(RoundedCornerShape(999.dp))
+            .background(bgColor)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
