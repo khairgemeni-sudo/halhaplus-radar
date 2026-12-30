@@ -7,6 +7,9 @@ on:
     branches: [ "main", "master" ]
   workflow_dispatch: # يتيح لك تشغيل البناء يدوياً من تبويب Actions
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,9 +33,27 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
+      - name: Rename Debug APK for Release
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/HalhaPlus-Radar-v1.0.0-debug.apk
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: HalhaPlus-Radar-Debug-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/HalhaPlus-Radar-v1.0.0-debug.apk
           retention-days: 14
+
+      - name: Publish Direct Download Release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0"
+          APK="app/build/outputs/apk/debug/HalhaPlus-Radar-v1.0.0-debug.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "رادار حلها بلس v1.0.0 (جاهز للتثبيت والتجريب)" \
+              --notes "الإصدار التجريبي الجاهز للتثبيت المباشر على أجهزة أندرويد (Android 8.0 فأحدث)."
+          fi
